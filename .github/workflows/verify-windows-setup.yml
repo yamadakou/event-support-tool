@@ -1,0 +1,176 @@
+# 開発環境の構築手順（docs/setup/dev-environment.md）と、
+# Spec Kitの導入手順（docs/setup/repository-setup.md）を、
+# Windowsのランナーで確かめるための一時的なワークフロー。
+# main には入れず、確認後にブランチごと削除する。
+name: Windowsでの手順の確認
+
+on:
+  push:
+    branches:
+      - chore/verify-windows-setup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: リポジトリを取得する
+        uses: actions/checkout@v4
+
+      - name: ランナーの情報
+        run: |
+          [System.Environment]::OSVersion | Format-List
+          $PSVersionTable | Format-Table -AutoSize
+          Write-Host "最初から入っているツール:"
+          foreach ($c in 'git','dotnet','node','npm','uv','python','claude','specify') {
+            $cmd = Get-Command $c -ErrorAction SilentlyContinue
+            if ($cmd) { Write-Host "  $c : $($cmd.Source)" } else { Write-Host "  $c : なし" }
+          }
+
+      # 手順1. Git for Windows（ランナーには最初から入っている）
+      - name: 1. Git for Windows を確認する
+        run: |
+          git --version
+          $bash = 'C:\Program Files\Git\bin\bash.exe'
+          Write-Host "Git Bash: $bash 存在=$(Test-Path $bash)"
+          & $bash --version | Select-Object -First 1
+
+      # 手順2. .NET 10 SDK（Visual Studio の画面からのインストールは確認できないため、SDKの有無だけを確認する）
+      - name: 2. .NET 10 SDK を確認する（ランナーの状態）
+        run: dotnet --list-sdks
+
+      - name: 2. .NET 10 SDK を用意する（ランナーにない場合）
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 2. 手順書の確認コマンド
+        run: dotnet --list-sdks
+
+      # 手順3. Node.js（LTS版）
+      - name: 3. Node.js を確認する（ランナーの状態）
+        run: |
+          node -v
+          npm -v
+
+      - name: 3. Node.js の LTS 版を用意する
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: 3. 手順書の確認コマンド
+        run: |
+          node -v
+          npm -v
+
+      # 手順4. uv（手順書のコマンドをそのまま実行する）
+      - name: 4. uv をインストールする（手順書のコマンド）
+        run: |
+          powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+          # 新しいターミナルを開く代わりに、インストール先を PATH に加える
+          "$HOME\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: 4. 手順書の確認コマンド
+        run: |
+          uv --version
+          (Get-Command uv).Source
+
+      - name: 4. Python を別にインストールしなくてもよいことを確認する
+        run: |
+          # PCにあるPythonを使わず、uvが管理するPythonだけを使う設定で実行する
+          uvx --python-preference only-managed --from specify-cli specify version
+          uv python list --only-installed
+
+      # 手順6. Claude Code（手順書では5より後だが、Spec Kitの初期化がClaude Codeの有無を確認するため先に入れる）
+      - name: 6. Claude Code をインストールする（手順書のコマンド）
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$HOME\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: 6. 手順書の確認コマンド
+        run: |
+          claude --version
+          (Get-Command claude).Source
+
+      # 手順5. Spec Kit の CLI
+      - name: 5. Spec Kit の CLI をインストールする（手順書のコマンド）
+        run: uv tool install specify-cli
+
+      - name: 5. 手順書の確認コマンド
+        run: specify version
+
+      # 手順7. dotnet-ef
+      - name: 7. dotnet-ef をインストールする（手順書のコマンド）
+        run: |
+          dotnet tool install --global dotnet-ef
+          "$HOME\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: 7. 手順書の確認コマンド
+        run: dotnet ef
+
+      # 確認のまとめ（手順書の最後のコマンド）
+      - name: 確認のまとめ
+        run: |
+          git --version
+          dotnet --list-sdks
+          node -v
+          npm -v
+          uv --version
+          specify version
+          claude --version
+
+      # repository-setup.md の「Spec Kitを導入する」
+      - name: Spec Kit を初期化する（手順書のコマンド）
+        run: |
+          git switch -c chore/add-spec-kit
+          specify init --here --force --integration claude --integration-options="--no-model-invocation" --script sh
+
+      - name: 初期化の結果を確認する
+        run: |
+          Write-Host "== git status --short"
+          git status --short
+          Write-Host "== 既存のファイルが変更されていないこと"
+          git diff --exit-code --stat
+          if ($LASTEXITCODE -ne 0) { throw "既存のファイルが変更されています" }
+          Write-Host "== ブランチ"
+          git branch --show-current
+          Write-Host "== スキルの設定（9つすべて true であること）"
+          $skills = Get-ChildItem .claude/skills -Directory
+          Write-Host "スキルの数: $($skills.Count)"
+          Select-String -Path .claude/skills/*/SKILL.md -Pattern 'disable-model-invocation' | ForEach-Object { "$(Split-Path (Split-Path $_.Path -Parent) -Leaf): $($_.Line)" }
+          $ok = (Select-String -Path .claude/skills/*/SKILL.md -Pattern 'disable-model-invocation: true').Count
+          if ($ok -ne $skills.Count) { throw "disable-model-invocation: true になっていないスキルがあります（$ok / $($skills.Count)）" }
+          Write-Host "== スクリプトの種類"
+          Get-ChildItem .specify/scripts -Directory | ForEach-Object { $_.Name }
+
+      - name: シェルスクリプトの改行コードを確認する
+        run: |
+          # Git Bash で実行するため、シェルスクリプトは LF である必要がある
+          $crlf = @()
+          foreach ($f in Get-ChildItem .specify/scripts -Recurse -Filter *.sh) {
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+            $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+            if ($text.Contains("`r`n")) { $crlf += $f.FullName }
+          }
+          if ($crlf.Count -gt 0) { Write-Host "CRLF のファイル:"; $crlf; throw "CRLF のシェルスクリプトがあります" }
+          Write-Host "すべてのシェルスクリプトは LF です"
+          Write-Host "== コミットした後の改行コード（.gitattributes の *.sh eol=lf が効くこと）"
+          git -c user.name=test -c user.email=test@example.com add .
+          git -c user.name=test -c user.email=test@example.com commit -q -m "テスト用のコミット"
+          git ls-files --eol .specify/scripts | Select-Object -First 10
+
+      - name: Git Bash でシェルスクリプトを実行できることを確認する
+        run: |
+          $bash = 'C:\Program Files\Git\bin\bash.exe'
+          & $bash -n .specify/scripts/bash/common.sh
+          if ($LASTEXITCODE -ne 0) { throw "構文エラー" }
+          Write-Host "構文チェック: OK"
+          & $bash -c "source .specify/scripts/bash/common.sh && echo 'common.sh を読み込めました'"
+          if ($LASTEXITCODE -ne 0) { throw "common.sh を読み込めません" }
