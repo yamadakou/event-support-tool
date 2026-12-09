@@ -66,6 +66,8 @@ tests/EventSupport.UnitTests/           ソフトウェアテスト（サーバ�
 tests/EventSupport.IntegrationTests/    システム結合
 tests/e2e/                        システムテスト（Playwright）
 .github/workflows/                GitHub Actionsのワークフロー
+.github/pull_request_template.md  プルリクエストのテンプレート
+docs/setup/                       人向けの手順書（リポジトリの作成手順など）。作業では参照しなくてよい
 ```
 
 クライアントのソフトウェアテストは `src/web/` 内に、対象のファイルと並べて置きます。
@@ -80,7 +82,8 @@ tests/e2e/                        システムテスト（Playwright）
 
 ## 要件IDとトレーサビリティのルール
 
-- 機能要件には、リポジトリ全体で一意な `REQ-001` 形式の通し番号を付ける。Spec Kitのテンプレートが別形式（`FR-001` など）のIDを生成した場合も、この形式に置き換える。
+- 機能要件には、リポジトリ全体で一意な `REQ-001` 形式の通し番号を付ける。Spec Kitのテンプレートが別形式（`FR-001` など）のIDを生成した場合は、`/speckit-specify` の実行時にこの形式に置き換える。
+- Spec Kitのテンプレートが生成する成功基準（`SC-001` など）は、IDを置き換えずにそのまま残す。成功基準は運用テストの観点に使う。仕様書ごとの番号のため、参照するときは仕様書のフォルダー名と組み合わせる（例: `001-xxx/SC-001`）。
 - 一度付けたIDは変更も再利用もしない。廃止した要件は削除せず「廃止」と明記する。
 - 要件はテストしやすい形で書く（EARS記法を推奨）。
   - 例: `REQ-012: 〈条件〉のとき、システムは〈動作〉しなければならない。`
@@ -190,8 +193,8 @@ tests/e2e/                        システムテスト（Playwright）
 4. **テストの修正**: 新しい仕様に合わせて、ソフトウェアテスト、システム結合、システムテストのテストを先に修正・追加する。境界が動いた場合は、境界値のテストも新しい値に合わせる。
 5. **プログラムの修正**: テストが通るように実装を修正する。
 6. **テストの実行**（変更した要件IDに絞る → 通ったら全体）:
-   - ソフトウェアテスト: `dotnet test --filter "Requirement=REQ-xxx"`、`npx vitest run -t "REQ-xxx"`
-   - システム結合: 同じフィルターで統合テストのプロジェクトを実行
+   - ソフトウェアテスト: `dotnet test tests/EventSupport.UnitTests --filter "Requirement=REQ-xxx"`、`npx vitest run -t "REQ-xxx"`（`src/web/` で実行）
+   - システム結合: `dotnet test tests/EventSupport.IntegrationTests --filter "Requirement=REQ-xxx"`
    - システムテスト: `npx playwright test --grep @REQ-xxx`
    - カバレッジを計測し、基準を満たしているか確認する。
 7. **仕様と実装のずれの確認**: 人が `/speckit-converge` を実行する。ずれが報告されたら対応し、Converged になるまで繰り返す。
@@ -207,7 +210,9 @@ tests/e2e/                        システムテスト（Playwright）
 
 ## 守ること
 
-- 仕様書（`spec.md`）、`constitution.md`、`docs/test-criteria.md` の対象一覧は、AIエージェントの判断で書き換えない。誤りや曖昧さに気づいたら、修正案を示して人に確認する。
+- 仕様書（`spec.md`）は、人が実行したSpec Kitのコマンド（`/speckit-specify` など）か、人の明示的な指示によってだけ作成・変更する。`constitution.md` も、`/speckit-constitution` か人の指示によってだけ変更する。
+- `docs/test-criteria.md` の対象一覧は、AIエージェントの判断で書き換えない。
+- 仕様書、`constitution.md`、対象一覧の誤りや曖昧さに気づいたら、自分で直さずに修正案を示して人に確認する。
 - 仕様が曖昧なときは推測で実装せず、質問する。
 - テストを通すために、テストを削除・スキップしたり、検証を弱めたりしない。
 - 依頼された要件に関係しないリファクタリングや機能追加はしない。必要だと思ったら提案にとどめる。
@@ -224,13 +229,19 @@ tests/e2e/                        システムテスト（Playwright）
 
 ```
 dotnet build
+dotnet test tests/EventSupport.UnitTests
+dotnet test tests/EventSupport.UnitTests --filter "Requirement=REQ-012"
+dotnet test tests/EventSupport.UnitTests --collect:"XPlat Code Coverage"
+dotnet test tests/EventSupport.IntegrationTests
+dotnet test tests/EventSupport.IntegrationTests --filter "Requirement=REQ-012"
 dotnet test
-dotnet test --filter "Requirement=REQ-012"
-dotnet test --collect:"XPlat Code Coverage"
 dotnet run --project src/api/EventSupport.Api
 dotnet ef migrations add <名前> --project src/api/EventSupport.Api
 dotnet list package --vulnerable
 ```
+
+- プロジェクトを指定しない `dotnet test` は、システム結合も含めてすべてのテストを実行する。システム結合にはSQL Serverが必要なため、ソフトウェアテストだけを実行するときはプロジェクトを指定する。
+- テストのコマンドは、`dotnet test` の既定であるVSTestモードを前提とする。Microsoft.Testing.Platform（MTP）モードでxUnit v3を使う場合は、フィルターやカバレッジの指定方法が異なる。どちらを使うかは `/speckit-plan` で決め、変えた場合はこのファイルのコマンドも更新する。
 
 クライアント（`src/web/` で実行）:
 
