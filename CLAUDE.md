@@ -35,7 +35,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| Webクライアント | React + TypeScript（Vite、strictモード） |
+| Webクライアント | React + TypeScript（Vite、TypeScriptのstrictモード） |
 | サーバー | ASP.NET Core Web API（.NET 10、C#、null許容参照型を有効化） |
 | データアクセス | EF Core（スキーマ変更はマイグレーションで管理） |
 | データベース | SQL Server |
@@ -75,9 +75,11 @@ docs/setup/                       人向けの手順書（リポジトリの作�
 
 ## Spec Kitの使い方
 
-- 順序: `/speckit-constitution`（最初に一度）→ `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement` → `/speckit-converge`
+- 順序: `/speckit-constitution`（最初に一度）→ `/speckit-specify` →（`/speckit-clarify`）→ `/speckit-plan` → `/speckit-tasks` →（`/speckit-analyze`）→ `/speckit-implement` → `/speckit-converge`
+- 括弧内は任意の工程。`/speckit-clarify` は仕様書の曖昧な点を質問で解消し、`/speckit-analyze` は仕様書・計画・タスクの一貫性を確認する。実行したかどうかは作業記録に残す。
 - `/speckit-implement` と `/speckit-converge` は、Converged（収束）と報告されるまで繰り返す。
 - Spec Kitのコマンドは人が実行する。AIエージェントの判断で次の工程のコマンドを実行しない。各工程が終わったら、成果物の要約と確認してほしい点を報告して止まる。
+- このルールを仕組みでも守るため、Spec Kitはコアコマンドのスキルを人だけが呼び出せる設定（`disable-model-invocation: true`）で導入する。手順は `docs/setup/repository-setup.md` に記載する。
 - コマンド名はハイフン区切り（`/speckit-plan`）。ドット区切りの古い表記は使わない。
 
 ## 要件IDとトレーサビリティのルール
@@ -205,7 +207,7 @@ docs/setup/                       人向けの手順書（リポジトリの作�
 
 ### 機能を追加する場合
 
-人が `/speckit-specify` で新しい仕様書を作成し、通常の順序（plan → tasks → implement → converge）で進めます。
+人が `/speckit-specify` で新しい仕様書を作成し、「Spec Kitの使い方」の順序で進めます。
 既存の要件に影響が出る場合は、計画の段階で影響する要件IDを列挙し、上の手順と同じく対応表と既存のテストを更新してください。
 
 ## 守ること
@@ -254,6 +256,8 @@ npx vitest run -t "REQ-012"
 npx vitest run --coverage
 npm audit
 ```
+
+- `src/web/package.json` の `test` スクリプトは `vitest run` とし、監視モードで起動しないようにする。
 
 システムテスト（`tests/e2e/` で実行）:
 
