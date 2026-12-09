@@ -403,14 +403,10 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
 ### Spec Kitを導入する
 
-1. 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）。
-2. Spec KitのCLIをインストールする。
+この手順は、Spec KitのCLI 1.4.9で、LinuxとWindows（GitHub ActionsのWindowsランナー）の両方で動作を確認しています。バージョンによって、追加されるファイルや表示が異なる場合があります。
 
-   ```
-   uv tool install specify-cli
-   ```
-
-3. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
+1. [開発環境の構築手順](dev-environment.md)に従い、開発環境を用意する。Spec KitのCLI（`specify`）とClaude Codeも、この手順でインストールします。
+2. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
 
    ```
    git switch main
@@ -418,18 +414,46 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    git switch -c chore/add-spec-kit
    ```
 
-4. リポジトリの直下で、Spec Kitを初期化する。
+3. リポジトリの直下で、Spec Kitを初期化する。
 
    ```
-   specify init --here --force --integration claude
+   specify init --here --force --integration claude --integration-options="--no-model-invocation" --script sh
    ```
 
    - `--here` は、現在のフォルダーを対象にします。
    - `--force` は、空でないフォルダーでの初期化を許可します。Spec Kitが管理するパスに同じ名前のファイルがあると置き換えられる可能性があるため、必ず作業ブランチで実行します。
    - `--integration claude` は、Claude Code用のスキルを `.claude/skills/` に追加します。
+   - `--integration-options="--no-model-invocation"` は、コアコマンド（`/speckit-specify` など）のスキルを、人だけが呼び出せる設定にします。各スキルに `disable-model-invocation: true` が書き込まれ、AIエージェントが自分の判断で次の工程に進むことを防げます。`CLAUDE.md` の「Spec Kitのコマンドは人が実行する」というルールを、仕組みでも守るための指定です。
+   - 拡張機能のスキルは、この指定をしてもAIエージェントから呼び出せるままです。
+   - `--script sh` は、Spec Kitが使うスクリプトをシェルスクリプト（`.specify/scripts/bash/`）にします。指定しない場合、WindowsではPowerShell用のスクリプトが自動で選ばれ、対話式のターミナルではどちらにするか質問されます。GitHub ActionsはLinuxで動き、WindowsのClaude CodeもGit Bashを使うため、`sh` にそろえます。
    - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使いません。
 
-5. 追加・変更されたファイルの差分を確認し、コミットしてプルリクエストを作成する。
+   Windowsでは、初期化の途中でWindows PowerShell 5.1の対応終了の予定を知らせる表示（PowerShell Support Notice）が出ます。このリポジトリではシェルスクリプト（`--script sh`）を使うため、影響はありません。
+
+   初期化の最後に、`.claude/` を `.gitignore` に追加するよう勧める表示（Agent Folder Security）が出ます。このリポジトリでは、Spec Kitのスキル（`.claude/skills/`）をリポジトリに残す必要があるため、`.claude/` 全体は除外しません。個人用の設定ファイル（`.claude/settings.local.json`）は、手順4で除外済みです。
+
+4. 追加・変更されたファイルを確認する。
+
+   ```
+   git status --short
+   ```
+
+   既存のファイル（`README.md`、`CLAUDE.md`、`.gitignore` など）は変更されず、次の2つのフォルダーが追加されれば正しく初期化できています。
+
+   | フォルダー | 内容 |
+   |---|---|
+   | `.claude/skills/` | Claude Code用のスキル9つ（`speckit-constitution`、`speckit-specify`、`speckit-clarify`、`speckit-plan`、`speckit-tasks`、`speckit-analyze`、`speckit-checklist`、`speckit-implement`、`speckit-converge`） |
+   | `.specify/` | プロジェクトの原則（`memory/constitution.md`）、テンプレート、スクリプト、Spec Kitの設定。端末ごとの状態ファイルは、Spec Kitが作る `.specify/.gitignore` で除外される |
+
+   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンドで確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
+
+   ```
+   grep -H "disable-model-invocation" .claude/skills/*/SKILL.md
+   ```
+
+5. コミットしてプルリクエストを作成する。
+
+   Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
 
 ### Spec Kitの導入後
 
@@ -440,9 +464,10 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 参考:
 
 - [Spec Kit - github/spec-kit](https://github.com/github/spec-kit)（概要、前提条件）
-- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（CLIのインストール、初期化コマンドのオプション）
+- [開発環境の構築手順](dev-environment.md)（Spec KitのCLIとClaude Codeのインストール）
+- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（初期化コマンドのオプション）
 - [How to adopt Spec Kit in an existing project - Spec Kit Documentation](https://github.github.io/spec-kit/how-to/existing-projects.html)（既存のリポジトリへの導入手順。公式ガイド「Existing projects」）
-- [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方）
+- [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方、`--no-model-invocation` の指定）
 - [Integrations CLI - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/cli.html)（`specify integration` コマンドの前提）
 
 ## 参考資料
@@ -479,7 +504,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 | [github/spec-kit](https://github.com/github/spec-kit) | 概要、前提条件、コマンドの順序 |
 | [Installation](https://github.github.io/spec-kit/installation.html) | CLIのインストール、初期化コマンド |
 | [How to adopt Spec Kit in an existing project](https://github.github.io/spec-kit/how-to/existing-projects.html) | 既存のリポジトリへの導入手順 |
-| [Claude Code（Integrations）](https://github.github.io/spec-kit/integrations/claude.html) | Claude Codeでのスキルの配置先 |
+| [Claude Code（Integrations）](https://github.github.io/spec-kit/integrations/claude.html) | Claude Codeでのスキルの配置先、モデルからの呼び出しの無効化 |
 | [Integrations CLI](https://github.github.io/spec-kit/integrations/cli.html) | `specify integration` コマンドの前提 |
 
 ### Qiitaの記事（@hamu502）
