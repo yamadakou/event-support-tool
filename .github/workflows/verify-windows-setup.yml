@@ -109,7 +109,8 @@ jobs:
       # 手順7. dotnet-ef
       - name: 7. dotnet-ef をインストールする（手順書のコマンド）
         run: |
-          dotnet tool install --global dotnet-ef
+          # 1回目の実行では最新の 11 系が入ったため、技術構成の .NET 10 / EF Core 10 に合わせて 10 系を指定する
+          dotnet tool install --global dotnet-ef --version "10.*"
           "$HOME\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: 7. 手順書の確認コマンド
