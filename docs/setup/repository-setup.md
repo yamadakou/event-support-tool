@@ -3,7 +3,9 @@
 GitHubの画面でリポジトリを作成し、開発を始められる状態にするまでの手順です。
 この手順どおりに進めると、同じ設定のリポジトリを用意できます。
 
-項目名は2026年12月時点のものです。Settingsのサイドバーのメニュー名と、「Require a pull request before merging」の追加の設定は、実際の画面で確認しています。それ以外の項目名はGitHubの公式ドキュメントに基づいているため、画面の表記が少し異なる場合は、近い名前の項目を探してください。
+項目名は2026年12月時点のものです。Settingsのサイドバーのメニュー名と、「Require a pull request before merging」の追加の設定は、実際の画面で確認しています。それ以外の項目名は、各節の「参考」に挙げた公式ドキュメントに基づいているため、画面の表記が少し異なる場合は、近い名前の項目を探してください。
+
+参考にした資料は、各節の末尾の「参考」と、文書の最後の「[参考資料](#参考資料)」にまとめています。
 
 ## 全体の流れ
 
@@ -44,8 +46,15 @@ GitHubの右上の「+」から「New repository」を開き、次のとおり�
 
 ### Visibilityの選び方
 
-- **Public**: 記事で読者に公開するならこちら。標準のGitHub Actionsの実行時間が無料で、手順3のルールセットもGitHub Freeで利用できる。
+- **Public**: 記事で読者に公開するならこちら。標準のGitHubホステッドランナーを使うGitHub Actionsの実行が無料で、手順3のルールセットもGitHub Freeで利用できる。
 - **Private**: 開発中は見せたくない場合。後から公開できるが、その間はGitHub Actionsの無料枠の実行時間を消費する。また、ルールセットの利用にGitHub Proなどの有償プランが必要になる。
+
+参考:
+
+- [新しいリポジトリの作成 - GitHub Docs](https://docs.github.com/ja/repositories/creating-and-managing-repositories/creating-a-new-repository)
+- [リポジトリのライセンス - GitHub Docs](https://docs.github.com/ja/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)
+- [GitHub Actions の課金について - GitHub Docs](https://docs.github.com/ja/billing/managing-billing-for-your-products/about-billing-for-github-actions)（Publicリポジトリでの無料の条件）
+- [ルールセットについて - GitHub Docs](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)（ルールセットを利用できるプラン）
 
 ## 2. 作成後の状態を確認する
 
@@ -58,6 +67,10 @@ GitHubの右上の「+」から「New repository」を開き、次のとおり�
 | `.gitignore` | VisualStudio用のテンプレート |
 
 VisualStudio用の `.gitignore` には `node_modules/`、`bin/`、`obj/`、`TestResults/` は含まれていますが、Webクライアントのビルド出力（`dist/`）やPlaywrightの出力は含まれていません。不足分は手順4で追加します。
+
+参考:
+
+- [VisualStudio.gitignore - github/gitignore](https://github.com/github/gitignore/blob/main/VisualStudio.gitignore)（作成時に選んだテンプレートの元ファイル）
 
 ## 3. mainブランチを保護する
 
@@ -86,12 +99,14 @@ VisualStudio用の `.gitignore` には `node_modules/`、`bin/`、`obj/`、`Test
 
 ### 3-3. 選択するルール
 
-| ルール | 設定 | 目的 |
-|---|---|---|
-| Restrict deletions | オン | `main` ブランチの削除を防ぐ |
-| Block force pushes | オン | `main` の履歴の書き換えを防ぐ |
-| Require a pull request before merging | オン | `main` への変更をプルリクエスト経由に限定する |
-| Require status checks to pass | オフ（手順6で設定） | テストが成功したプルリクエストだけをマージできるようにする |
+初期値から変更するのは「Require a pull request before merging」だけです。
+
+| ルール | 初期値 | 設定 | 目的 |
+|---|---|---|---|
+| Restrict deletions | オン | オン（変更なし） | `main` ブランチの削除を防ぐ |
+| Block force pushes | オン | オン（変更なし） | `main` の履歴の書き換えを防ぐ |
+| Require a pull request before merging | オフ | **オン** | `main` への変更をプルリクエスト経由に限定する |
+| Require status checks to pass | オフ | オフ（手順6で設定） | テストが成功したプルリクエストだけをマージできるようにする |
 
 「Require a pull request before merging」をオンにすると、追加の設定（additional settings）が表示されます。
 1人で開発する場合は、**すべて初期値のままで、変更する項目はありません**。次の表と同じ状態であることを確認します。
@@ -126,6 +141,12 @@ git push origin main
 ```
 git reset --hard origin/main
 ```
+
+参考:
+
+- [ルールセットについて - GitHub Docs](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)（利用できるプラン、適用状態）
+- [リポジトリのルールセットの作成 - GitHub Docs](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)（作成の手順、Bypass list、対象ブランチの指定）
+- [ルールセットで使用できるルール - GitHub Docs](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)（各ルールの意味と初期値）
 
 ## 4. リポジトリの初期設定を追加する
 
@@ -204,6 +225,12 @@ git check-ignore .env.example
 | 除外される | `src/web/dist/`、`.env`、`.env.local`、`coverage/`、`test-results/`、`playwright-report/`、`node_modules/`、`bin/`、`TestResults/`、`.claude/settings.local.json` |
 | コミット対象のまま | `.env.example`、`.claude/skills/`（Spec Kitのスキル）、`.specify/`、`docs/`、`src/` |
 
+参考:
+
+- [ファイルを無視する - GitHub Docs](https://docs.github.com/ja/get-started/git-basics/ignoring-files)
+- [gitignore - Git Documentation](https://git-scm.com/docs/gitignore)（パターンの書き方、`!` による否定）
+- [git-check-ignore - Git Documentation](https://git-scm.com/docs/git-check-ignore)（`-v` の出力と終了ステータス）
+
 ### 4-3. .gitattributes を作成する
 
 WindowsのVisual StudioとLinuxのGitHub Actionsの両方で使うため、改行コードの扱いを統一します。リポジトリの直下に作成します。
@@ -229,6 +256,10 @@ WindowsのVisual StudioとLinuxのGitHub Actionsの両方で使うため、改�
 *.woff binary
 *.woff2 binary
 ```
+
+参考:
+
+- [gitattributes - Git Documentation](https://git-scm.com/docs/gitattributes)（`text`、`eol`、`diff`、`binary` の意味）
 
 ### 4-4. .editorconfig を作成する
 
@@ -258,6 +289,12 @@ trim_trailing_whitespace = false
 [*.sh]
 end_of_line = lf
 ```
+
+Visual Studioは `.editorconfig` に標準で対応しています。VS Codeでは、EditorConfigの拡張機能をインストールすると有効になります。
+
+参考:
+
+- [EditorConfig](https://editorconfig.org/)（書式、対応しているエディター）
 
 ### 4-5. プルリクエストのテンプレートを作成する
 
@@ -294,6 +331,12 @@ end_of_line = lf
 
 <!-- 例: Closes #123 -->
 ```
+
+テスト結果の工程名（ソフトウェアテスト、システム結合、システムテスト）は、「参考資料」に挙げたQiitaの記事の表記に合わせています。
+
+参考:
+
+- [リポジトリ用のプルリクエストテンプレートの作成 - GitHub Docs](https://docs.github.com/ja/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository)（テンプレートを置ける場所）
 
 ### 4-6. コミットしてプルリクエストを作成する
 
@@ -332,8 +375,8 @@ GitHubの画面でプルリクエストを作成し、内容を確認してマ�
 
 ## 6. テストの成功をマージの条件に加える（ワークフロー作成後）
 
-GitHub Actionsのワークフローを作成し、プルリクエストで1回以上実行された後に設定します。
-実行されたことのないチェックは、候補に表示されません。
+GitHub Actionsのワークフローを作成し、プルリクエストで実行された後に設定します。
+必須にするチェックは検索して追加するため、先にワークフローを実行して、チェックがGitHubに記録されている必要があります。
 
 1. **Settings** の左のサイドバーで **Rulesets** → **Rulesets** を開き、手順3で作成したルールセットを開く。
 2. **Branch rules** の **Require status checks to pass** をオンにする。
@@ -344,6 +387,10 @@ GitHub Actionsのワークフローを作成し、プルリクエストで1回�
 
 設定後は、必須のチェックがすべて成功するまでマージボタンが有効になりません。
 
+参考:
+
+- [ルールセットで使用できるルール - GitHub Docs](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)（「Require status checks to pass」の説明）
+
 ## 注意点
 
 - ルールセットを一時的に止めたい場合は、削除せずに **Enforcement status** を Disabled に戻します。
@@ -352,13 +399,92 @@ GitHub Actionsのワークフローを作成し、プルリクエストで1回�
 
 ## 次の作業
 
-手順1〜5が終わると、AIエージェントによる開発を始められます。
+手順1〜5が終わると、AIエージェントによる開発を始められます。最初に、仕様駆動開発のツールであるSpec Kitを導入します。
 
-- [ ] 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）
-- [ ] Spec KitのCLIをインストールする（`uv tool install specify-cli`）
-- [ ] クローンしたフォルダーの中で `specify init --here --integration claude` を実行し、Spec Kitを初期化する
-  - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使わない
-  - 既存のフォルダーを初期化する際のオプションは、公式ガイド「Existing projects」で確認する
+### Spec Kitを導入する
+
+1. 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）。
+2. Spec KitのCLIをインストールする。
+
+   ```
+   uv tool install specify-cli
+   ```
+
+3. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
+
+   ```
+   git switch main
+   git pull
+   git switch -c chore/add-spec-kit
+   ```
+
+4. リポジトリの直下で、Spec Kitを初期化する。
+
+   ```
+   specify init --here --force --integration claude
+   ```
+
+   - `--here` は、現在のフォルダーを対象にします。
+   - `--force` は、空でないフォルダーでの初期化を許可します。Spec Kitが管理するパスに同じ名前のファイルがあると置き換えられる可能性があるため、必ず作業ブランチで実行します。
+   - `--integration claude` は、Claude Code用のスキルを `.claude/skills/` に追加します。
+   - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使いません。
+
+5. 追加・変更されたファイルの差分を確認し、コミットしてプルリクエストを作成する。
+
+### Spec Kitの導入後
+
 - [ ] Claude Codeで `/speckit-constitution` を実行し、プロジェクトの原則を作成する
 - [ ] `/speckit-specify` で初期版の仕様書を作成する
 - [ ] ワークフローの作成後、手順6を実施する
+
+参考:
+
+- [Spec Kit - github/spec-kit](https://github.com/github/spec-kit)（概要、前提条件）
+- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（CLIのインストール、初期化コマンドのオプション）
+- [How to adopt Spec Kit in an existing project - Spec Kit Documentation](https://github.github.io/spec-kit/how-to/existing-projects.html)（既存のリポジトリへの導入手順。公式ガイド「Existing projects」）
+- [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方）
+- [Integrations CLI - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/cli.html)（`specify integration` コマンドの前提）
+
+## 参考資料
+
+この手順書で参照した資料の一覧です。
+
+### GitHub
+
+| 資料 | この手順書で参照した内容 |
+|---|---|
+| [新しいリポジトリの作成](https://docs.github.com/ja/repositories/creating-and-managing-repositories/creating-a-new-repository) | リポジトリ作成時のオプション |
+| [リポジトリのライセンス](https://docs.github.com/ja/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) | ライセンスの選択 |
+| [ファイルを無視する](https://docs.github.com/ja/get-started/git-basics/ignoring-files) | `.gitignore` の使い方 |
+| [VisualStudio.gitignore](https://github.com/github/gitignore/blob/main/VisualStudio.gitignore) | 作成時に選ぶテンプレートの内容 |
+| [ルールセットについて](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) | 利用できるプラン、適用状態 |
+| [リポジトリのルールセットの作成](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository) | ルールセットの作成手順 |
+| [ルールセットで使用できるルール](https://docs.github.com/ja/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) | 各ルールの意味と初期値 |
+| [リポジトリ用のプルリクエストテンプレートの作成](https://docs.github.com/ja/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository) | テンプレートの配置場所 |
+| [GitHub Actions の課金について](https://docs.github.com/ja/billing/managing-billing-for-your-products/about-billing-for-github-actions) | Publicリポジトリでの無料の条件 |
+
+### Git、エディター
+
+| 資料 | この手順書で参照した内容 |
+|---|---|
+| [gitignore](https://git-scm.com/docs/gitignore) | パターンの書き方、`!` による否定 |
+| [git-check-ignore](https://git-scm.com/docs/git-check-ignore) | 除外の判定方法、`-v` の出力 |
+| [gitattributes](https://git-scm.com/docs/gitattributes) | 改行コードと差分表示の属性 |
+| [EditorConfig](https://editorconfig.org/) | `.editorconfig` の書式、対応エディター |
+
+### Spec Kit
+
+| 資料 | この手順書で参照した内容 |
+|---|---|
+| [github/spec-kit](https://github.com/github/spec-kit) | 概要、前提条件、コマンドの順序 |
+| [Installation](https://github.github.io/spec-kit/installation.html) | CLIのインストール、初期化コマンド |
+| [How to adopt Spec Kit in an existing project](https://github.github.io/spec-kit/how-to/existing-projects.html) | 既存のリポジトリへの導入手順 |
+| [Claude Code（Integrations）](https://github.github.io/spec-kit/integrations/claude.html) | Claude Codeでのスキルの配置先 |
+| [Integrations CLI](https://github.github.io/spec-kit/integrations/cli.html) | `specify integration` コマンドの前提 |
+
+### Qiitaの記事（@hamu502）
+
+| 記事 | この手順書で参照した内容 |
+|---|---|
+| [V字型モデルの各工程をAI駆動開発で進めるための学習サイトまとめ ～要件定義から運用テストまで～](https://qiita.com/hamu502/items/a6b6f26edebe3ea880e4) | 工程名の表記（ソフトウェアテスト、システム結合、システムテスト） |
+| [仕様書の変更からテスト・レビューまでをAIに任せるための学習サイトまとめ ～仕様駆動開発とトレーサビリティ～](https://qiita.com/hamu502/items/13bc9d7fa232b5539b0d) | 要件ID、プルリクエストとIssueの連携（`Closes #123`） |
