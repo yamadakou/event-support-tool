@@ -403,7 +403,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
 ### Spec Kitを導入する
 
-この手順は、Spec KitのCLI 1.4.9で動作を確認しています。バージョンによって、追加されるファイルや表示が異なる場合があります。
+この手順は、Spec KitのCLI 1.4.9で、LinuxとWindows（GitHub ActionsのWindowsランナー）の両方で動作を確認しています。バージョンによって、追加されるファイルや表示が異なる場合があります。
 
 1. [開発環境の構築手順](dev-environment.md)に従い、開発環境を用意する。Spec KitのCLI（`specify`）とClaude Codeも、この手順でインストールします。
 2. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
@@ -428,6 +428,8 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    - `--script sh` は、Spec Kitが使うスクリプトをシェルスクリプト（`.specify/scripts/bash/`）にします。指定しない場合、WindowsではPowerShell用のスクリプトが自動で選ばれ、対話式のターミナルではどちらにするか質問されます。GitHub ActionsはLinuxで動き、WindowsのClaude CodeもGit Bashを使うため、`sh` にそろえます。
    - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使いません。
 
+   Windowsでは、初期化の途中でWindows PowerShell 5.1の対応終了の予定を知らせる表示（PowerShell Support Notice）が出ます。このリポジトリではシェルスクリプト（`--script sh`）を使うため、影響はありません。
+
    初期化の最後に、`.claude/` を `.gitignore` に追加するよう勧める表示（Agent Folder Security）が出ます。このリポジトリでは、Spec Kitのスキル（`.claude/skills/`）をリポジトリに残す必要があるため、`.claude/` 全体は除外しません。個人用の設定ファイル（`.claude/settings.local.json`）は、手順4で除外済みです。
 
 4. 追加・変更されたファイルを確認する。
@@ -450,6 +452,8 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    ```
 
 5. コミットしてプルリクエストを作成する。
+
+   Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
 
 ### Spec Kitの導入後
 

@@ -3,7 +3,9 @@
 このリポジトリで開発を始めるために、Windows上で開発環境を用意する手順です。
 開発に参加する人や記事の読者が、それぞれのPCで行います。リポジトリそのものの作成手順は、[リポジトリの作成手順と初期設定](repository-setup.md)にあります。
 
-各ツールの手順は、2026年12月時点の公式ドキュメントに基づいています。参考にした資料は、各節の末尾の「参考」と、文書の最後の「[参考資料](#参考資料)」にまとめています。Windows上での実際の動作確認は、これから行います。確認した結果や、手順と違う点が見つかった場合は、この手順書に追記します。
+各ツールの手順は、2026年12月時点の公式ドキュメントに基づいています。参考にした資料は、各節の末尾の「参考」と、文書の最後の「[参考資料](#参考資料)」にまとめています。
+
+コマンドで実行する手順は、GitHub ActionsのWindowsランナーで実際に実行して確かめました（「[確認した環境](#確認した環境)」を参照）。画面からのインストール、Claude Codeへのサインイン、Windows 10やWindows 11のPCでの動作は、まだ確かめていません。手順と違う点が見つかった場合は、この手順書に追記します。
 
 ## 前提
 
@@ -56,6 +58,8 @@ git --version
 dotnet --list-sdks
 ```
 
+.NET 11 など、より新しい SDK も入っている場合、`dotnet` コマンドは既定で最も新しい SDK を使います。このリポジトリで .NET 10 の SDK に固定するかどうか（`global.json` の追加）は、`/speckit-plan` で決めます。
+
 参考:
 
 - [Visual Studio のインストール](https://learn.microsoft.com/ja-jp/visualstudio/install/install-visual-studio)
@@ -92,6 +96,8 @@ winget install --id=astral-sh.uv -e
 ```
 
 Spec Kitには Python 3.11 以上が必要です。uv は、必要な Python がPC上で見つからない場合、自動でダウンロードします。そのため、Python を別にインストールする必要はありません。すでに Python 3.11 以上がインストールされていれば、それが使われます。
+
+Windowsランナーで、PCにある Python を使わない設定にして Spec KitのCLI を実行したところ、uv が Python を自動でダウンロードして実行できました。
 
 確認:
 
@@ -131,7 +137,7 @@ PowerShellで次のコマンドを実行します。管理者として実行す�
 irm https://claude.ai/install.ps1 | iex
 ```
 
-インストール後、ターミナルで `claude` を実行し、画面の案内に従ってサインインします。
+インストール先は `%USERPROFILE%\.local\bin\claude.exe` です（uv と同じフォルダー）。インストール後、新しいターミナルを開いて `claude` を実行し、画面の案内に従ってサインインします。
 
 確認:
 
@@ -149,13 +155,15 @@ claude doctor
 `CLAUDE.md` の「よく使うコマンド」にある `dotnet ef` を使うためのツールです。サーバーのプロジェクトを作成した後に必要になります。
 
 ```
-dotnet tool install --global dotnet-ef
+dotnet tool install --global dotnet-ef --version "10.*"
 ```
+
+技術構成の .NET 10 と EF Core 10 に合わせるため、10 系を指定します。バージョンを指定しないと最新版が入ります。Windowsランナーでは、.NET 11 の SDK が入っていたため、EF Core 11 用のツール（11.0.1）が入りました。
 
 すでにインストール済みの場合は、更新します。
 
 ```
-dotnet tool update --global dotnet-ef
+dotnet tool update --global dotnet-ef --version "10.*"
 ```
 
 確認:
@@ -212,6 +220,24 @@ claude --version
 ```
 
 `dotnet ef` はサーバーのプロジェクト作成後、SQL Server とコンテナの実行環境は `/speckit-plan` の後に確認します。
+
+## 確認した環境
+
+コマンドで実行する手順（1〜7 と「確認のまとめ」）と、[Spec Kitの導入](repository-setup.md#spec-kitを導入する)を、2026年12月9日に GitHub Actions の Windows ランナーで実行し、すべて成功しました。
+
+| 項目 | 内容 |
+|---|---|
+| ランナー | `windows-latest`（イメージ: windows-2025-vs2026、Windows Server 2025、OS バージョン 10.0.26100） |
+| Git / Git Bash | 2.56.1.windows.1 / 5.3.15 |
+| .NET SDK | 10.0.405 |
+| Node.js / npm | v26.14.0 / 11.21.3 |
+| uv | 0.13.13 |
+| Python | 3.15.2（uv が自動でダウンロード） |
+| Spec KitのCLI | 1.4.9 |
+| Claude Code | 2.1.340 |
+| dotnet-ef | 10.0.16 |
+
+Git for Windows、.NET SDK、Node.js はランナーに最初から入っているため、確認のコマンドだけを実行しています。uv、Spec KitのCLI、Claude Code、dotnet-ef は、この手順書のコマンドでインストールしました。
 
 ## 次の作業
 
