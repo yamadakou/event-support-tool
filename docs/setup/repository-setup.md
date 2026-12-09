@@ -421,15 +421,18 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 4. リポジトリの直下で、Spec Kitを初期化する。
 
    ```
-   specify init --here --force --integration claude
+   specify init --here --force --integration claude --integration-options="--no-model-invocation"
    ```
 
    - `--here` は、現在のフォルダーを対象にします。
    - `--force` は、空でないフォルダーでの初期化を許可します。Spec Kitが管理するパスに同じ名前のファイルがあると置き換えられる可能性があるため、必ず作業ブランチで実行します。
    - `--integration claude` は、Claude Code用のスキルを `.claude/skills/` に追加します。
+   - `--integration-options="--no-model-invocation"` は、コアコマンド（`/speckit-specify` など）のスキルを、人だけが呼び出せる設定にします。各スキルに `disable-model-invocation: true` が書き込まれ、AIエージェントが自分の判断で次の工程に進むことを防げます。`CLAUDE.md` の「Spec Kitのコマンドは人が実行する」というルールを、仕組みでも守るための指定です。
+   - 拡張機能のスキルは、この指定をしてもAIエージェントから呼び出せるままです。
    - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使いません。
 
-5. 追加・変更されたファイルの差分を確認し、コミットしてプルリクエストを作成する。
+5. 追加・変更されたファイルの差分を確認する。`.claude/skills/speckit-<コマンド名>/SKILL.md` に `disable-model-invocation: true` が書き込まれていることも確かめる。
+6. コミットしてプルリクエストを作成する。
 
 ### Spec Kitの導入後
 
@@ -442,7 +445,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 - [Spec Kit - github/spec-kit](https://github.com/github/spec-kit)（概要、前提条件）
 - [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（CLIのインストール、初期化コマンドのオプション）
 - [How to adopt Spec Kit in an existing project - Spec Kit Documentation](https://github.github.io/spec-kit/how-to/existing-projects.html)（既存のリポジトリへの導入手順。公式ガイド「Existing projects」）
-- [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方）
+- [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方、`--no-model-invocation` の指定）
 - [Integrations CLI - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/cli.html)（`specify integration` コマンドの前提）
 
 ## 参考資料
@@ -479,7 +482,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 | [github/spec-kit](https://github.com/github/spec-kit) | 概要、前提条件、コマンドの順序 |
 | [Installation](https://github.github.io/spec-kit/installation.html) | CLIのインストール、初期化コマンド |
 | [How to adopt Spec Kit in an existing project](https://github.github.io/spec-kit/how-to/existing-projects.html) | 既存のリポジトリへの導入手順 |
-| [Claude Code（Integrations）](https://github.github.io/spec-kit/integrations/claude.html) | Claude Codeでのスキルの配置先 |
+| [Claude Code（Integrations）](https://github.github.io/spec-kit/integrations/claude.html) | Claude Codeでのスキルの配置先、モデルからの呼び出しの無効化 |
 | [Integrations CLI](https://github.github.io/spec-kit/integrations/cli.html) | `specify integration` コマンドの前提 |
 
 ### Qiitaの記事（@hamu502）
