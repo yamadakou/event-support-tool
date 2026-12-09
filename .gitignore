@@ -424,3 +424,35 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ==============================================================
+# event-support-tool 追加分
+# ==============================================================
+
+# Webクライアント（React + TypeScript / Vite）のビルド出力
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# 環境変数ファイル（シークレットをコミットしない）
+.env
+.env.*
+!.env.example
+
+# カバレッジの出力（coverlet / ReportGenerator / Vitest）
+coverage/
+coveragereport/
+
+# システムテスト（Playwright）の出力
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# Claude Codeの個人用設定
+.claude/settings.local.json
+
+# OSが作成するファイル
+.DS_Store
+Thumbs.db

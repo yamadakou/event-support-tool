@@ -1,0 +1,22 @@
+# エディターの基本設定（Visual Studio / VS Code 共通）
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css,html,yml,yaml}]
+indent_size = 2
+
+[*.{csproj,props,targets,slnx,xml}]
+indent_size = 2
+
+[*.md]
+# Markdownでは行末の空白2つが改行を表すため、削除しない
+trim_trailing_whitespace = false
+
+[*.sh]
+end_of_line = lf
