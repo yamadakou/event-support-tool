@@ -405,14 +405,8 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
 この手順は、Spec KitのCLI 1.4.9で動作を確認しています。バージョンによって、追加されるファイルや表示が異なる場合があります。
 
-1. 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）。
-2. Spec KitのCLIをインストールする。
-
-   ```
-   uv tool install specify-cli
-   ```
-
-3. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
+1. [開発環境の構築手順](dev-environment.md)に従い、開発環境を用意する。Spec KitのCLI（`specify`）とClaude Codeも、この手順でインストールします。
+2. 作業ブランチを作成する。初期化で追加されるファイルを、プルリクエストで確認できるようにするためです。
 
    ```
    git switch main
@@ -420,7 +414,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    git switch -c chore/add-spec-kit
    ```
 
-4. リポジトリの直下で、Spec Kitを初期化する。
+3. リポジトリの直下で、Spec Kitを初期化する。
 
    ```
    specify init --here --force --integration claude --integration-options="--no-model-invocation" --script sh
@@ -436,7 +430,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
    初期化の最後に、`.claude/` を `.gitignore` に追加するよう勧める表示（Agent Folder Security）が出ます。このリポジトリでは、Spec Kitのスキル（`.claude/skills/`）をリポジトリに残す必要があるため、`.claude/` 全体は除外しません。個人用の設定ファイル（`.claude/settings.local.json`）は、手順4で除外済みです。
 
-5. 追加・変更されたファイルを確認する。
+4. 追加・変更されたファイルを確認する。
 
    ```
    git status --short
@@ -455,7 +449,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    grep -H "disable-model-invocation" .claude/skills/*/SKILL.md
    ```
 
-6. コミットしてプルリクエストを作成する。
+5. コミットしてプルリクエストを作成する。
 
 ### Spec Kitの導入後
 
@@ -466,7 +460,8 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 参考:
 
 - [Spec Kit - github/spec-kit](https://github.com/github/spec-kit)（概要、前提条件）
-- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（CLIのインストール、初期化コマンドのオプション）
+- [開発環境の構築手順](dev-environment.md)（Spec KitのCLIとClaude Codeのインストール）
+- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)（初期化コマンドのオプション）
 - [How to adopt Spec Kit in an existing project - Spec Kit Documentation](https://github.github.io/spec-kit/how-to/existing-projects.html)（既存のリポジトリへの導入手順。公式ガイド「Existing projects」）
 - [Claude Code - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/claude.html)（スキルの配置先、コマンドの呼び出し方、`--no-model-invocation` の指定）
 - [Integrations CLI - Spec Kit Documentation](https://github.github.io/spec-kit/integrations/cli.html)（`specify integration` コマンドの前提）

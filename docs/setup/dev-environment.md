@@ -1,0 +1,240 @@
+# event-support-tool 開発環境の構築手順
+
+このリポジトリで開発を始めるために、Windows上で開発環境を用意する手順です。
+開発に参加する人や記事の読者が、それぞれのPCで行います。リポジトリそのものの作成手順は、[リポジトリの作成手順と初期設定](repository-setup.md)にあります。
+
+各ツールの手順は、2026年12月時点の公式ドキュメントに基づいています。参考にした資料は、各節の末尾の「参考」と、文書の最後の「[参考資料](#参考資料)」にまとめています。Windows上での実際の動作確認は、これから行います。確認した結果や、手順と違う点が見つかった場合は、この手順書に追記します。
+
+## 前提
+
+- Windows 10 version 1809以降、またはWindows 11
+- Claude Codeを使うための、Claudeの有償プラン（または Claude Console のAPI従量課金）
+- GitHubのアカウント
+
+## 全体の一覧
+
+| 順序 | ツール | 用途 | 必要になる時期 |
+|---|---|---|---|
+| 1 | Git for Windows | Gitの操作、Claude CodeとSpec Kitが使うGit Bash | 最初 |
+| 2 | Visual Studio 2026 と .NET 10 SDK | サーバー（ASP.NET Core Web API）の開発 | 最初 |
+| 3 | Node.js（LTS版） | Webクライアント（React + TypeScript）の開発、システムテスト（Playwright） | 最初 |
+| 4 | uv | Spec KitのCLIのインストールと実行 | 最初 |
+| 5 | Spec KitのCLI | 仕様駆動開発 | 最初 |
+| 6 | Claude Code | AIエージェント | 最初 |
+| 7 | EF Coreのツール（dotnet-ef） | データベースのマイグレーション | サーバーのプロジェクト作成後 |
+| 8 | VS Code と EditorConfig の拡張機能 | Webクライアントの編集（任意） | 必要に応じて |
+| 9 | SQL Server と、必要に応じてコンテナの実行環境 | データベース、システム結合 | `/speckit-plan` で方式を決めた後 |
+
+コマンドは、特に記載がない限りPowerShellで実行します。インストールのたびに、新しいターミナルを開いてから確認のコマンドを実行してください（環境変数 `PATH` の変更を反映するため）。
+
+## 1. Git for Windows
+
+[Git for Windows](https://git-scm.com/downloads/win) のインストーラーをダウンロードして実行します。設定は初期値のままで構いません。
+
+Claude Codeは、Git for WindowsがあればGit BashをBashツールとして使い、ない場合はPowerShellでコマンドを実行します。このリポジトリでは、Spec Kitのスクリプトをシェルスクリプト（`--script sh`）で導入するため、Git for Windowsを**必ずインストール**します。
+
+確認:
+
+```
+git --version
+```
+
+参考:
+
+- [Git for Windows のダウンロード](https://git-scm.com/downloads/win)
+- [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup)（Git for Windows がある場合とない場合の違い）
+
+## 2. Visual Studio 2026 と .NET 10 SDK
+
+[Visual Studio のインストール手順](https://learn.microsoft.com/ja-jp/visualstudio/install/install-visual-studio)に従い、Visual Studio 2026 をインストールします。ワークロードの選択では、**ASP.NET と Web 開発**を選びます。
+
+.NET 10 は Visual Studio 2026（version 18.0 以降）が対応しています。Visual Studio のワークロードには .NET が含まれるため、通常は .NET SDK を別にインストールする必要はありません。Visual Studio を使わない場合は、[.NET 10.0 のダウンロード](https://dotnet.microsoft.com/download/dotnet/10.0)から SDK をインストールします。
+
+確認（一覧に `10.` で始まる SDK があること）:
+
+```
+dotnet --list-sdks
+```
+
+参考:
+
+- [Visual Studio のインストール](https://learn.microsoft.com/ja-jp/visualstudio/install/install-visual-studio)
+- [Windows に .NET をインストールする](https://learn.microsoft.com/ja-jp/dotnet/core/install/windows)（Visual Studio のバージョンと .NET の対応）
+- [.NET 10.0 のダウンロード](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+## 3. Node.js（LTS版）
+
+[Node.js のダウンロードページ](https://nodejs.org/ja/download)から、LTS版をインストールします。2026年12月時点では、Node.js 26 が LTS です。
+
+確認:
+
+```
+node -v
+npm -v
+```
+
+参考:
+
+- [Node.js のリリース](https://nodejs.org/about/releases/)（LTS の状態）
+
+## 4. uv
+
+Spec KitのCLIは、Pythonのパッケージ管理ツールである uv でインストールします。PowerShellで次のどちらかを実行します。
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+または、WinGet を使う場合:
+
+```
+winget install --id=astral-sh.uv -e
+```
+
+Spec Kitには Python 3.11 以上が必要です。uv は、必要な Python がPC上で見つからない場合、自動でダウンロードします。そのため、Python を別にインストールする必要はありません。すでに Python 3.11 以上がインストールされていれば、それが使われます。
+
+確認:
+
+```
+uv --version
+```
+
+参考:
+
+- [Installing uv - Spec Kit Documentation](https://github.github.io/spec-kit/install/uv.html)
+- [Installing uv - uv](https://docs.astral.sh/uv/getting-started/installation/)
+- [Python versions - uv](https://docs.astral.sh/uv/concepts/python-versions/)（Python の自動ダウンロード）
+
+## 5. Spec KitのCLI
+
+```
+uv tool install specify-cli
+```
+
+確認（`CLI Version` にバージョンが表示されること）:
+
+```
+specify version
+```
+
+このリポジトリの手順は、Spec KitのCLI 1.4.9で確認しています。リポジトリへのSpec Kitの導入（`specify init`）は、[リポジトリの作成手順と初期設定](repository-setup.md#spec-kitを導入する)で行います。
+
+参考:
+
+- [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html)
+
+## 6. Claude Code
+
+PowerShellで次のコマンドを実行します。管理者として実行する必要はありません。
+
+```
+irm https://claude.ai/install.ps1 | iex
+```
+
+インストール後、ターミナルで `claude` を実行し、画面の案内に従ってサインインします。
+
+確認:
+
+```
+claude --version
+claude doctor
+```
+
+参考:
+
+- [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup)
+
+## 7. EF Coreのツール（dotnet-ef）
+
+`CLAUDE.md` の「よく使うコマンド」にある `dotnet ef` を使うためのツールです。サーバーのプロジェクトを作成した後に必要になります。
+
+```
+dotnet tool install --global dotnet-ef
+```
+
+すでにインストール済みの場合は、更新します。
+
+```
+dotnet tool update --global dotnet-ef
+```
+
+確認:
+
+```
+dotnet ef
+```
+
+参考:
+
+- [Entity Framework Core ツールのリファレンス - .NET Core CLI](https://learn.microsoft.com/ja-jp/ef/core/cli/dotnet)
+
+## 8. VS Code と EditorConfig の拡張機能（任意）
+
+Webクライアントの編集に VS Code を使う場合にインストールします。リポジトリの `.editorconfig` を反映させるため、EditorConfig の拡張機能も入れます。Visual Studio は `.editorconfig` に標準で対応しているため、拡張機能は不要です。
+
+参考:
+
+- [Visual Studio Code](https://code.visualstudio.com/)
+- [EditorConfig](https://editorconfig.org/)（対応しているエディターと、拡張機能が必要なエディター）
+
+## 9. SQL Server とコンテナの実行環境（方式を決めた後に追記）
+
+データベースは SQL Server を使います。開発用とシステム結合用のデータベースをどう用意するかは、`/speckit-plan` で決めます。決めた後に、この節へ手順を追記します。
+
+候補は次のとおりです。
+
+| 方式 | 内容 | 必要なもの |
+|---|---|---|
+| SQL Server 2025 Developer | 本番以外の開発とテストに使える無償のエディション | Windows へのインストール |
+| SQL Server 2025 Express（LocalDB） | 開発者向けの軽量な実行環境。SQL Server 2025 では Express に含まれる | Windows へのインストール |
+| コンテナ（Testcontainers など） | テストのたびに SQL Server のコンテナを起動し、終了後に破棄する | Docker API 互換のコンテナ実行環境（Docker Desktop など） |
+
+`CLAUDE.md` では、システム結合で SQL Server を使い、SQLite やインメモリのプロバイダーで代用しないと決めています。GitHub Actions でもシステム結合を実行するため、コンテナ方式が候補になります。
+
+参考:
+
+- [Microsoft SQL Server のダウンロード](https://www.microsoft.com/ja-jp/sql-server/sql-server-downloads)
+- [SQL Server Express LocalDB](https://learn.microsoft.com/ja-jp/sql/database-engine/configure-windows/sql-server-express-localdb)
+- [Testing an ASP.NET Core web app with Testcontainers - Docker Docs](https://docs.docker.com/guides/testcontainers-dotnet-aspnet-core/)
+
+## 確認のまとめ
+
+新しいターミナルを開き、次のコマンドがすべてエラーなく実行できれば、開発を始められます。
+
+```
+git --version
+dotnet --list-sdks
+node -v
+npm -v
+uv --version
+specify version
+claude --version
+```
+
+`dotnet ef` はサーバーのプロジェクト作成後、SQL Server とコンテナの実行環境は `/speckit-plan` の後に確認します。
+
+## 次の作業
+
+- リポジトリをクローンする。
+- [リポジトリの作成手順と初期設定](repository-setup.md#spec-kitを導入する)に従い、リポジトリにSpec Kitを導入する（初回のみ）。
+
+## 参考資料
+
+| 資料 | この手順書で参照した内容 |
+|---|---|
+| [Git for Windows のダウンロード](https://git-scm.com/downloads/win) | Git for Windows のインストーラー |
+| [Visual Studio のインストール](https://learn.microsoft.com/ja-jp/visualstudio/install/install-visual-studio) | Visual Studio のインストールとワークロードの選択 |
+| [Windows に .NET をインストールする](https://learn.microsoft.com/ja-jp/dotnet/core/install/windows) | Visual Studio のバージョンと .NET の対応 |
+| [.NET 10.0 のダウンロード](https://dotnet.microsoft.com/download/dotnet/10.0) | .NET 10 SDK |
+| [Node.js のリリース](https://nodejs.org/about/releases/) | LTS 版の状態 |
+| [Installing uv - Spec Kit Documentation](https://github.github.io/spec-kit/install/uv.html) | Windows での uv のインストール |
+| [Installing uv - uv](https://docs.astral.sh/uv/getting-started/installation/) | uv のインストール方法 |
+| [Python versions - uv](https://docs.astral.sh/uv/concepts/python-versions/) | Python の自動ダウンロード |
+| [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html) | Spec Kit の CLI のインストール |
+| [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup) | Windows でのインストール、Git for Windows との関係 |
+| [Entity Framework Core ツールのリファレンス](https://learn.microsoft.com/ja-jp/ef/core/cli/dotnet) | dotnet-ef のインストール |
+| [EditorConfig](https://editorconfig.org/) | エディターの対応状況 |
+| [Microsoft SQL Server のダウンロード](https://www.microsoft.com/ja-jp/sql-server/sql-server-downloads) | SQL Server 2025 の Developer と Express |
+| [SQL Server Express LocalDB](https://learn.microsoft.com/ja-jp/sql/database-engine/configure-windows/sql-server-express-localdb) | LocalDB と Express の関係 |
+| [Testing an ASP.NET Core web app with Testcontainers](https://docs.docker.com/guides/testcontainers-dotnet-aspnet-core/) | SQL Server のコンテナを使ったシステム結合 |
+| [AI駆動開発を学ぶための公式サイト・学習サイトまとめ（Qiita）](https://qiita.com/hamu502/items/5bce79b00060abf67b5d) | Claude Code に必要なプラン、Windows での Git for Windows の推奨 |
