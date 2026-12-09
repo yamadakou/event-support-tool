@@ -189,9 +189,13 @@ Thumbs.db
 追記後、次のコマンドで判定を確認します。パスが表示されれば除外対象、何も表示されなければコミット対象です。
 
 ```
-git check-ignore -v src/web/dist/index.js
-git check-ignore -v .env.example
+git check-ignore src/web/dist/index.js
+git check-ignore .env.example
 ```
+
+1行目はパスが表示され（除外対象）、2行目は何も表示されなければ（コミット対象）正しく設定できています。
+
+どの行のパターンに一致したかを調べたいときは、`-v` を付けます。ただし `-v` を付けると、`!.env.example` のような否定のパターンに一致した場合も行が表示されます。`!` で始まるパターンが表示されたときは、除外対象ではなくコミット対象です。
 
 次のとおり判定されれば正しく設定できています。
 
@@ -306,6 +310,8 @@ GitHubの画面でプルリクエストを作成し、内容を確認してマ�
 Claude Code向けの作業ルールを、リポジトリの直下に追加します。
 手順4のマージ後に行うので、このプルリクエストからテンプレートが使えます。
 
+`CLAUDE.md` の内容は、あらかじめ用意しておきます。同じ設定のリポジトリを用意する場合は、このリポジトリの [CLAUDE.md](../../CLAUDE.md) をコピーし、リポジトリ名、プロジェクト名、技術構成を自分のプロジェクトに合わせて書き換えてください。
+
 ```
 git switch main
 git pull
@@ -349,7 +355,10 @@ GitHub Actionsのワークフローを作成し、プルリクエストで1回�
 手順1〜5が終わると、AIエージェントによる開発を始められます。
 
 - [ ] 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）
-- [ ] `specify integration install claude` でSpec Kitを導入する
+- [ ] Spec KitのCLIをインストールする（`uv tool install specify-cli`）
+- [ ] クローンしたフォルダーの中で `specify init --here --integration claude` を実行し、Spec Kitを初期化する
+  - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使わない
+  - 既存のフォルダーを初期化する際のオプションは、公式ガイド「Existing projects」で確認する
 - [ ] Claude Codeで `/speckit-constitution` を実行し、プロジェクトの原則を作成する
 - [ ] `/speckit-specify` で初期版の仕様書を作成する
 - [ ] ワークフローの作成後、手順6を実施する
