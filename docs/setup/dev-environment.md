@@ -239,6 +239,8 @@ claude --version
 
 Git for Windows、.NET SDK、Node.js はランナーに最初から入っているため、確認のコマンドだけを実行しています。uv、Spec KitのCLI、Claude Code、dotnet-ef は、この手順書のコマンドでインストールしました。
 
+この確認には、ワークフロー `.github/workflows/verify-windows-setup.yml`（手順書の確認（Windows））を使いました。ツールが更新されたときや、この手順書を変更したときは、リポジトリの **Actions** タブでこのワークフローを選び、**Run workflow** を押すと同じ確認ができます。結果に応じて、この表を更新してください。
+
 ## 次の作業
 
 - リポジトリをクローンする。
