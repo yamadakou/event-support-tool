@@ -403,6 +403,8 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
 ### Spec Kitを導入する
 
+この手順は、Spec KitのCLI 1.4.9で動作を確認しています。バージョンによって、追加されるファイルや表示が異なる場合があります。
+
 1. 開発環境の前提を確認する（Python 3.11以上、uv、.NET SDK、Node.js、Claude Code）。
 2. Spec KitのCLIをインストールする。
 
@@ -421,7 +423,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 4. リポジトリの直下で、Spec Kitを初期化する。
 
    ```
-   specify init --here --force --integration claude --integration-options="--no-model-invocation"
+   specify init --here --force --integration claude --integration-options="--no-model-invocation" --script sh
    ```
 
    - `--here` は、現在のフォルダーを対象にします。
@@ -429,9 +431,30 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    - `--integration claude` は、Claude Code用のスキルを `.claude/skills/` に追加します。
    - `--integration-options="--no-model-invocation"` は、コアコマンド（`/speckit-specify` など）のスキルを、人だけが呼び出せる設定にします。各スキルに `disable-model-invocation: true` が書き込まれ、AIエージェントが自分の判断で次の工程に進むことを防げます。`CLAUDE.md` の「Spec Kitのコマンドは人が実行する」というルールを、仕組みでも守るための指定です。
    - 拡張機能のスキルは、この指定をしてもAIエージェントから呼び出せるままです。
+   - `--script sh` は、Spec Kitが使うスクリプトをシェルスクリプト（`.specify/scripts/bash/`）にします。指定しない場合、WindowsではPowerShell用のスクリプトが自動で選ばれ、対話式のターミナルではどちらにするか質問されます。GitHub ActionsはLinuxで動き、WindowsのClaude CodeもGit Bashを使うため、`sh` にそろえます。
    - `specify integration install claude` は、初期化済みのプロジェクトに統合を追加するコマンドなので、ここでは使いません。
 
-5. 追加・変更されたファイルの差分を確認する。`.claude/skills/speckit-<コマンド名>/SKILL.md` に `disable-model-invocation: true` が書き込まれていることも確かめる。
+   初期化の最後に、`.claude/` を `.gitignore` に追加するよう勧める表示（Agent Folder Security）が出ます。このリポジトリでは、Spec Kitのスキル（`.claude/skills/`）をリポジトリに残す必要があるため、`.claude/` 全体は除外しません。個人用の設定ファイル（`.claude/settings.local.json`）は、手順4で除外済みです。
+
+5. 追加・変更されたファイルを確認する。
+
+   ```
+   git status --short
+   ```
+
+   既存のファイル（`README.md`、`CLAUDE.md`、`.gitignore` など）は変更されず、次の2つのフォルダーが追加されれば正しく初期化できています。
+
+   | フォルダー | 内容 |
+   |---|---|
+   | `.claude/skills/` | Claude Code用のスキル9つ（`speckit-constitution`、`speckit-specify`、`speckit-clarify`、`speckit-plan`、`speckit-tasks`、`speckit-analyze`、`speckit-checklist`、`speckit-implement`、`speckit-converge`） |
+   | `.specify/` | プロジェクトの原則（`memory/constitution.md`）、テンプレート、スクリプト、Spec Kitの設定。端末ごとの状態ファイルは、Spec Kitが作る `.specify/.gitignore` で除外される |
+
+   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンドで確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
+
+   ```
+   grep -H "disable-model-invocation" .claude/skills/*/SKILL.md
+   ```
+
 6. コミットしてプルリクエストを作成する。
 
 ### Spec Kitの導入後
