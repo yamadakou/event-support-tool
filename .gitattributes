@@ -1,0 +1,19 @@
+# 改行コードの扱いを統一する（WindowsのVisual StudioとLinuxのGitHub Actionsの両方で使うため）
+* text=auto
+
+# シェルスクリプトは常にLF（LinuxやGit Bashで実行できるようにする）
+*.sh text eol=lf
+
+# 差分を言語に合わせて表示する
+*.cs text diff=csharp
+*.md text diff=markdown
+
+# バイナリファイル
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
