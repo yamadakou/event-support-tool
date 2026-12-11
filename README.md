@@ -86,6 +86,7 @@
 | 文書 | 内容 |
 |---|---|
 | [開発環境の構築手順](docs/setup/dev-environment.md) | 開発に必要なツール（Visual Studio、.NET 10 SDK、Node.js、uv、Spec Kit、Claude Code など）のインストールと確認。開発を始める前に、まずこの手順で環境を用意する |
+| [ADR（設計判断の記録）](docs/decisions/README.md) | 技術構成、テストの基準、開発の進め方など、機能をまたぐ判断とその理由。人が決めたことと AI が提案したことを区別して記録している |
 | [CLAUDE.md](CLAUDE.md) | AIエージェント向けの作業ルール。工程と成果物の対応、要件IDのルール、テスト工程ごとの基準、仕様変更時の作業手順 |
 | [リポジトリの作成手順と初期設定](docs/setup/repository-setup.md) | `main` ブランチの保護の設定内容、`.gitignore` などの初期設定ファイルの内容と意図、ブランチ名の決まり。同じ設定のリポジトリを自分で用意する場合にも使える |
 
