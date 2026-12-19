@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -n "$file" ]; then
-  if [ "$file" != "-" ] && { [ ! -f "$file" ] || [ ! -r "$file" ]; }; then
+  if [ "$file" != "-" ] && { [ -d "$file" ] || [ ! -r "$file" ]; }; then
     echo "ファイルを読み取れませんでした（$file）。" >&2
     exit 2
   fi
