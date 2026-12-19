@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code のトークン使用量を、テレメトリー（Prometheus 形式）から読み取って Markdown の表で出力する。
 #
-# 前提: 開発環境の構築手順（docs/setup/dev-environment.md）の「Claude Code のトークン数の計測」の設定。
+# 前提: 開発環境の構築手順（docs/setup/dev-environment.md）の「6. Claude Code」にある「トークン数を計測できるようにする」の設定。
 # Claude Code を起動している間だけ値を読める。終了すると値は消える。
 #
 # 使い方:
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --url) url="$2"; shift 2 ;;
     --file) file="$2"; shift 2 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "不明なオプション: $1" >&2; exit 64 ;;
   esac
 done
@@ -29,7 +29,7 @@ done
 if [ -n "$file" ]; then
   metrics=$(cat "$file")
 else
-  if ! metrics=$(curl -s --max-time 5 "$url"); then
+  if ! metrics=$(curl -fs --max-time 5 "$url"); then
     echo "トークン数を読み取れませんでした（$url）。" >&2
     echo "Claude Code が起動しているか、テレメトリーの設定があるかを確認してください。" >&2
     exit 2
@@ -57,7 +57,7 @@ printf '%s\n' "$metrics" | awk '
     while (length(s) > 3) { r = "," substr(s, length(s) - 2) r; s = substr(s, 1, length(s) - 3) }
     return s r
   }
-  /^claude_code_token_usage[a-z_]*\{/ {
+  /^claude_code_token_usage(_tokens)?_total\{/ {
     sid = label($0, "session_id"); if (sid == "") sid = "(なし)"
     model = label($0, "model")
     src = label($0, "query_source")
