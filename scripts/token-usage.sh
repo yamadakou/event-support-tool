@@ -19,14 +19,20 @@ file=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --url) url="$2"; shift 2 ;;
-    --file) file="$2"; shift 2 ;;
+    --url|--file)
+      if [ $# -lt 2 ] || [ -z "$2" ]; then echo "$1 には値を指定してください。" >&2; exit 64; fi
+      if [ "$1" = "--url" ]; then url="$2"; else file="$2"; fi
+      shift 2 ;;
     -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "不明なオプション: $1" >&2; exit 64 ;;
   esac
 done
 
 if [ -n "$file" ]; then
+  if [ ! -r "$file" ]; then
+    echo "ファイルを読み取れませんでした（$file）。" >&2
+    exit 2
+  fi
   metrics=$(cat "$file")
 else
   if ! metrics=$(curl -fs --max-time 5 "$url"); then
@@ -45,11 +51,22 @@ printf '%s\n' "$metrics" | awk '
     }
     return ""
   }
-  # ラベルの最後の } より後ろ（値と、あればタイムスタンプ）を返す
-  function after_labels(line,    i) {
-    i = length(line)
-    while (i > 0 && substr(line, i, 1) != "}") i--
-    return substr(line, i + 1)
+  # ラベルの { } の閉じ括弧より後ろ（値と、あればタイムスタンプや exemplar）を返す。
+  # ラベルの値の中の } や \" で取り違えないように、引用符の内側を読み飛ばす
+  function after_labels(line,    i, n, c, inq) {
+    n = length(line); inq = 0
+    for (i = index(line, "{") + 1; i <= n; i++) {
+      c = substr(line, i, 1)
+      if (inq) { if (c == "\\") i++; else if (c == "\"") inq = 0 }
+      else if (c == "\"") inq = 1
+      else if (c == "}") return substr(line, i + 1)
+    }
+    return ""
+  }
+  # Markdown の表の区切りと同じ | を、表の中で文字として表示されるようにする
+  function md(s) {
+    gsub(/\|/, "\\|", s)
+    return s
   }
   function fmt(n,    s, r) {
     # %d は awk の実装によって 2147483647 を超える値を丸めるため、%.0f で整数として出す
@@ -57,13 +74,21 @@ printf '%s\n' "$metrics" | awk '
     while (length(s) > 3) { r = "," substr(s, length(s) - 2) r; s = substr(s, 1, length(s) - 3) }
     return s r
   }
+  # 改行が CRLF のファイルでも読めるように、行末の CR を取り除く
+  { sub(/\r$/, "") }
   /^claude_code_token_usage(_tokens)?_total\{/ {
     sid = label($0, "session_id"); if (sid == "") sid = "(なし)"
     model = label($0, "model")
     src = label($0, "query_source")
     type = label($0, "type")
     # 値はラベルの } の直後の項目。行末にタイムスタンプが付いていても値として扱わない
-    split(after_labels($0), f, " "); value = f[1] + 0
+    split(after_labels($0), f, " ")
+    # NaN や +Inf など、数値として読めない値は集計せずに知らせる
+    if (f[1] !~ /^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$/) {
+      print "数値として読めない値を集計から除きました: " f[1] > "/dev/stderr"
+      next
+    }
+    value = f[1] + 0
     key = sid SUBSEP model SUBSEP src
     if (!(key in seen)) { seen[key] = 1; order[++n] = key }
     if (!(sid in sseen)) { sseen[sid] = 1; sorder[++ns] = sid }
@@ -77,7 +102,7 @@ printf '%s\n' "$metrics" | awk '
     }
     for (i = 1; i <= ns; i++) {
       sid = sorder[i]
-      printf "### セッション %s\n\n", substr(sid, 1, 8)
+      printf "### セッション %s\n\n", md(substr(sid, 1, 8))
       print "| モデル | 用途 | 入力 | 出力 | キャッシュ読み込み | キャッシュ書き込み | 合計 |"
       print "|---|---|---:|---:|---:|---:|---:|"
       ti = to = tr = tc = 0
@@ -86,7 +111,7 @@ printf '%s\n' "$metrics" | awk '
         if (k[1] != sid) continue
         a = v[order[j], "input"]; b = v[order[j], "output"]
         c = v[order[j], "cacheRead"]; d = v[order[j], "cacheCreation"]
-        printf "| %s | %s | %s | %s | %s | %s | %s |\n", k[2], k[3], fmt(a), fmt(b), fmt(c), fmt(d), fmt(a + b + c + d)
+        printf "| %s | %s | %s | %s | %s | %s | %s |\n", md(k[2]), md(k[3]), fmt(a), fmt(b), fmt(c), fmt(d), fmt(a + b + c + d)
         ti += a; to += b; tr += c; tc += d
       }
       printf "| **合計** | | **%s** | **%s** | **%s** | **%s** | **%s** |\n\n", fmt(ti), fmt(to), fmt(tr), fmt(tc), fmt(ti + to + tr + tc)
