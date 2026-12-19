@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-20
 decision-makers: yamadakou
 ---
@@ -28,7 +28,8 @@ decision-makers: yamadakou
 
 選んだ選択肢: 「Claude Code のテレメトリーを Prometheus 形式で手元に出し、スクリプトで集計する」。理由: 公式の仕組みで、モデル別・用途別（メインの会話、補助的な処理、サブエージェント）・種類別（入力、出力、キャッシュ読み込み、キャッシュ書き込み）のトークン数を、同じ形式で取り出せるため。
 
-* 設定は各開発者の `~/.claude/settings.json` に書く（リポジトリの設定ファイルに書いた出力先の設定は無視されるため）。手順は [開発環境の構築手順](../setup/dev-environment.md) に記載する。
+* 設定は各開発者の `~/.claude/settings.json` に書く（リポジトリの設定ファイルに書いた出力先の設定は無視されるため）。Web版の Claude Code では、クラウド環境の環境変数に書く。手順は [開発環境の構築手順](../setup/dev-environment.md) に記載する。
+* 待ち受けるアドレスを `127.0.0.1` に限る（`OTEL_EXPORTER_PROMETHEUS_HOST`）。指定しないとすべてのアドレスで待ち受け、同じネットワークのほかの PC から、メールアドレスを含む生の出力を読めるため。
 * 集計は `scripts/token-usage.sh` で行い、工程の終わりに AI エージェントが実行して、出力の表を作業記録に貼る。
 * スクリプトの出力には、メールアドレス、アカウント ID、組織 ID を含めない。テレメトリーの生の出力は、メールアドレスを外せないため、リポジトリや記事に貼らない。
 * 記録するのはトークン数とし、金額は記録しない。Claude Code が出す金額は定価で計算した見積もりで、Team プランの請求とは結びつかないため。プランの使用量（%）は、必要に応じて人が `/usage` を見て記入する。
@@ -51,6 +52,6 @@ decision-makers: yamadakou
 
 ## 補足情報
 
-* 経緯: 筆者が、消費トークンを計測できるようにできないかを Claude に質問した。Claude が `/usage`、テレメトリー、会話の記録、組織の利用分析を比べ、テレメトリーを提案した。Team プランで値が出るかは公式ドキュメントから確認できず、Claude の作業環境では Claude Code にサインインできなかったため、筆者が手元の PC（Windows、Claude Code 2.1.353）で試し、Team プランで値が出ることを確かめた。Claude は筆者の実行結果を使って集計スクリプトを確かめ、合計が別の方法で数えた値と一致することを確認した。筆者がプルリクエストをマージして採用した。
+* 経緯: 筆者が、消費トークンを計測できるようにできないかを Claude に質問した。Claude が `/usage`、テレメトリー、会話の記録、組織の利用分析を比べ、テレメトリーを提案した。Team プランで値が出るかは公式ドキュメントから確認できず、Claude の作業環境では Claude Code にサインインできなかったため、筆者が手元の PC（Windows、Claude Code 2.1.353）で試し、Team プランで値が出ることを確かめた。Claude は筆者の実行結果を使って集計スクリプトを確かめ、合計が別の方法で数えた値と一致することを確認した。その後、筆者の依頼で、Claude が Web版の Claude Code でも値を読めることを確かめた。レビューの指摘を受けて Claude が待ち受けるアドレスを確かめ、指定しないとすべてのアドレスで待ち受けることが分かったため、`127.0.0.1` に限る設定を加えた。
 * 再検討の時期: Enterprise プランに移ったとき。管理者による一括設定（managed settings）、組織の利用分析 API、契約単価での金額の表示（`modelPricing`）が使えるようになるため。
 * 関連: [開発環境の構築手順](../setup/dev-environment.md)、[CLAUDE.md の「記事用の作業記録」](../../CLAUDE.md)、[Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage)、[Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs)
