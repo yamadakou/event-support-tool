@@ -5,16 +5,16 @@
 # Claude Code を起動している間だけ値を読める。終了すると値は消える。
 #
 # 使い方:
-#   bash scripts/token-usage.sh                 # http://localhost:9464/metrics から読む
+#   bash scripts/token-usage.sh                 # http://127.0.0.1:9464/metrics から読む
 #   bash scripts/token-usage.sh --url <URL>     # 読み取り先を変える
-#   bash scripts/token-usage.sh --file <ファイル> # 保存しておいた出力から読む（確認用）
+#   bash scripts/token-usage.sh --file <ファイル> # 保存しておいた出力から読む（確認用。- は標準入力）
 #
 # 出力には、メールアドレスやアカウントID などの個人を特定できる情報を含めない。
 # セッションIDは先頭8文字だけを表示する。サブエージェントの名前（agent_name）は、利用者が付けた名前が
 # 含まれることがあるため表示しない（用途は query_source だけで分ける）。
 set -euo pipefail
 
-url="http://localhost:9464/metrics"
+url="http://127.0.0.1:9464/metrics"
 file=""
 
 while [ $# -gt 0 ]; do
@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -n "$file" ]; then
-  if [ ! -r "$file" ]; then
+  if [ "$file" != "-" ] && { [ ! -f "$file" ] || [ ! -r "$file" ]; }; then
     echo "ファイルを読み取れませんでした（$file）。" >&2
     exit 2
   fi
@@ -86,6 +86,7 @@ printf '%s\n' "$metrics" | awk '
     # NaN や +Inf など、数値として読めない値は集計せずに知らせる
     if (f[1] !~ /^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$/) {
       print "数値として読めない値を集計から除きました: " f[1] > "/dev/stderr"
+      skipped++
       next
     }
     value = f[1] + 0
@@ -96,6 +97,10 @@ printf '%s\n' "$metrics" | awk '
     found = 1
   }
   END {
+    if (!found && skipped) {
+      print "数値として読めるトークン数の値がありませんでした。" > "/dev/stderr"
+      exit 3
+    }
     if (!found) {
       print "トークン数の値が見つかりませんでした。Claude Code で1回以上やり取りしてから実行してください。" > "/dev/stderr"
       exit 3

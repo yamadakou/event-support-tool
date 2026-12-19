@@ -164,12 +164,12 @@ claude doctor
 
 リポジトリの `.claude/settings.json` に書いても、出力先の設定は無視されます。必ず個人の `settings.json` に書きます。
 
-`OTEL_EXPORTER_PROMETHEUS_HOST` は、値を読めるのをこの PC だけに限る設定です。指定しないと、すべてのアドレス（`0.0.0.0`）で待ち受け、同じネットワークのほかの PC からも生の出力（メールアドレスなどを含む）を読める状態になります。
+`OTEL_EXPORTER_PROMETHEUS_HOST` は、値を読めるのをこの PC だけに限る設定です（理由は [ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
 
 確認（Claude Code を起動して1回やり取りした後、起動したまま別の PowerShell で実行）:
 
 ```
-curl.exe -s http://localhost:9464/metrics | Select-String "claude_code_token"
+curl.exe -s http://127.0.0.1:9464/metrics | Select-String "claude_code_token"
 ```
 
 `type="input"` や `type="output"` が付いた行が表示されれば、設定できています。
@@ -185,7 +185,7 @@ bash scripts/token-usage.sh
 - **値は Claude Code を終了すると消えます。** 工程ごとに Claude Code を起動し直し、工程の終わりに、終了する前に集計します。
 - **Claude Code を同時に複数起動しないでください。** 出力に使うポート（9464）がぶつかります。
 - **生の出力には個人情報が含まれます。** メールアドレス、アカウント ID、組織 ID が含まれ、メールアドレスは設定で外せません。生の出力をリポジトリや記事に貼らず、個人情報を含まない `scripts/token-usage.sh` の出力を使います。
-- **ほかの PC から読めないことを確かめてください。** 次のコマンドで、待ち受けているアドレスを確認できます。`LISTENING` の行のアドレスが `127.0.0.1:9464` であれば、この PC からしか読めません。`0.0.0.0:9464` や `[::]:9464` が表示された場合は、`OTEL_EXPORTER_PROMETHEUS_HOST` の設定が反映されていません。設定を見直し、Claude Code を起動し直してください。Windows ファイアウォールが接続の許可を求めた場合も、許可しないでください。
+- **ほかの PC から読めないことを確かめてください。** 次のコマンド（PowerShell）で、待ち受けているアドレスを確認できます。`LISTENING` の行のアドレスが `127.0.0.1:9464` であれば、この PC からしか読めません。`0.0.0.0:9464` や `[::]:9464` が表示された場合は、`OTEL_EXPORTER_PROMETHEUS_HOST` の設定が反映されていません。設定を見直し、Claude Code を起動し直してください。Windows ファイアウォールが接続の許可を求めた場合も、許可しないでください。
 
   ```
   netstat -ano | findstr :9464
@@ -193,7 +193,14 @@ bash scripts/token-usage.sh
 
 - **金額は記録しません。** Claude Code が出す金額は定価で計算した見積もりで、Team プランの請求とは結びつかないためです（[ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
 
-この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました。待ち受けるアドレスは、同じ日に Web版のクラウド環境（Linux、Claude Code 2.1.353）で確かめました。`OTEL_EXPORTER_PROMETHEUS_HOST` を指定しないと `0.0.0.0:9464` で待ち受けてコンテナの外向きのアドレスからも読め、`127.0.0.1` を指定すると `127.0.0.1:9464` だけで待ち受けて外向きのアドレスからは読めませんでした。Windows での `netstat` の表示は、まだ確かめていません。
+この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました（このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していません）。
+
+待ち受けるアドレスは、同じ日に Web版のクラウド環境（Linux、Claude Code 2.1.353）で確かめました。ポートがぶつからないように、`OTEL_EXPORTER_PROMETHEUS_PORT` でポートを変えて Claude Code をもう1つ起動しています。
+
+- `OTEL_EXPORTER_PROMETHEUS_HOST` を指定しない場合（ポート 9473）: `0.0.0.0` で待ち受け、コンテナの外向きのアドレスからも読めました。
+- `127.0.0.1` を指定した場合（ポート 9474、9475）: `127.0.0.1` だけで待ち受け、外向きのアドレスからは読めませんでした。`bash scripts/token-usage.sh --url http://127.0.0.1:9475/metrics` で表が出ることも確かめました。
+
+Windows で同じように待ち受けるか、`netstat` にどう表示されるかは、まだ確かめていません。
 
 #### Web版の Claude Code で計測する場合
 
@@ -218,12 +225,13 @@ bash scripts/token-usage.sh を実行して、結果を表示してください�
 
 注意（上の注意に加えて）:
 
+- 上の注意のうち、`netstat` での確認は Windows の手順です。Web版では不要です。
 - **生の出力を Claude Code に表示させないでください。** `curl` で生の出力を表示させると、メールアドレスなどの個人情報が会話に残ります。確認が必要なときは、`claude_code_token` を含む行の件数だけを数えるように依頼します。
 - **環境変数は、その環境を使うすべてのセッションに適用されます。** 計測が不要な環境には設定しないでください。
 - **コマンドから見える環境変数と、実際の設定が一致しないことがあります。** 確かめたときは、Claude Code に `env` で確認させると `OTEL_METRICS_EXPORTER` が表示されませんでしたが、環境には設定されており、値も読めました。設定できているかは、`bash scripts/token-usage.sh` で表が出るかで判断します。
 - 値が消える時期（コンテナが回収された後や、セッションを再開したとき）は、まだ確かめていません。工程の終わりに、続けて集計してください。
 
-この設定は、2026年12月19日に Team プラン、Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定しておらず、設定した状態は、同じコンテナで別に起動した Claude Code で確かめました。
+この設定は、2026年12月19日に Team プラン、Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していませんでした。設定した状態で、既定のポート（9464）のまま表が出るかは、まだ確かめていません（別のポートで確かめた結果は、上の「待ち受けるアドレス」を参照）。
 
 参考:
 
