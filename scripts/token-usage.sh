@@ -10,7 +10,8 @@
 #   bash scripts/token-usage.sh --file <ファイル> # 保存しておいた出力から読む（確認用）
 #
 # 出力には、メールアドレスやアカウントID などの個人を特定できる情報を含めない。
-# セッションIDは先頭8文字だけを表示する。
+# セッションIDは先頭8文字だけを表示する。サブエージェントの名前（agent_name）は、利用者が付けた名前が
+# 含まれることがあるため表示しない（用途は query_source だけで分ける）。
 set -euo pipefail
 
 url="http://localhost:9464/metrics"
@@ -44,8 +45,15 @@ printf '%s\n' "$metrics" | awk '
     }
     return ""
   }
+  # ラベルの最後の } より後ろ（値と、あればタイムスタンプ）を返す
+  function after_labels(line,    i) {
+    i = length(line)
+    while (i > 0 && substr(line, i, 1) != "}") i--
+    return substr(line, i + 1)
+  }
   function fmt(n,    s, r) {
-    s = sprintf("%d", n); r = ""
+    # %d は awk の実装によって 2147483647 を超える値を丸めるため、%.0f で整数として出す
+    s = sprintf("%.0f", n); r = ""
     while (length(s) > 3) { r = "," substr(s, length(s) - 2) r; s = substr(s, 1, length(s) - 3) }
     return s r
   }
@@ -53,10 +61,9 @@ printf '%s\n' "$metrics" | awk '
     sid = label($0, "session_id"); if (sid == "") sid = "(なし)"
     model = label($0, "model")
     src = label($0, "query_source")
-    agent = label($0, "agent_name")
-    if (agent != "") src = src " (" agent ")"
     type = label($0, "type")
-    value = $NF + 0
+    # 値はラベルの } の直後の項目。行末にタイムスタンプが付いていても値として扱わない
+    split(after_labels($0), f, " "); value = f[1] + 0
     key = sid SUBSEP model SUBSEP src
     if (!(key in seen)) { seen[key] = 1; order[++n] = key }
     if (!(sid in sseen)) { sseen[sid] = 1; sorder[++ns] = sid }
