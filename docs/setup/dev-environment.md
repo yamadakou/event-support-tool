@@ -22,7 +22,7 @@
 | 3 | Node.js（LTS版） | Webクライアント（React + TypeScript）の開発、システムテスト（Playwright） | 最初 |
 | 4 | uv | Spec KitのCLIのインストールと実行 | 最初 |
 | 5 | Spec KitのCLI | 仕様駆動開発 | 最初 |
-| 6 | Claude Code | AIエージェント | 最初 |
+| 6 | Claude Code（トークン数の計測の設定を含む） | AIエージェント | 最初 |
 | 7 | EF Coreのツール（dotnet-ef） | データベースのマイグレーション | サーバーのプロジェクト作成後 |
 | 8 | VS Code と EditorConfig の拡張機能 | Webクライアントの編集（任意） | 必要に応じて |
 | 9 | SQL Server と、必要に応じてコンテナの実行環境 | データベース、システム結合 | `/speckit-plan` で方式を決めた後 |
@@ -146,9 +146,57 @@ claude --version
 claude doctor
 ```
 
+### トークン数を計測できるようにする
+
+記事用の作業記録（`docs/article-log.md`）に、工程ごとのトークン数を残すための設定です。Claude Code のテレメトリー（OpenTelemetry）を有効にし、トークン数を手元の PC だけで読める形式（Prometheus 形式）で出します。外部のサーバーには送りません。
+
+`%USERPROFILE%\.claude\settings.json` に次の内容を追加します。ファイルがすでにある場合は、`env` の中に2行を足します。
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "prometheus"
+  }
+}
+```
+
+リポジトリの `.claude/settings.json` に書いても、出力先の設定は無視されます。必ず個人の `settings.json` に書きます。
+
+確認（Claude Code を起動して1回やり取りした後、起動したまま別の PowerShell で実行）:
+
+```
+curl.exe -s http://localhost:9464/metrics | Select-String "claude_code_token"
+```
+
+`type="input"` や `type="output"` が付いた行が表示されれば、設定できています。
+
+工程ごとの集計は、リポジトリの `scripts/token-usage.sh` で行います（Git Bash で実行）。モデル別・用途別（メインの会話、補助的な処理、サブエージェント）に、入力、出力、キャッシュ読み込み、キャッシュ書き込みのトークン数を表にします。
+
+```
+bash scripts/token-usage.sh
+```
+
+注意:
+
+- **値は Claude Code を終了すると消えます。** 工程ごとに Claude Code を起動し直し、工程の終わりに、終了する前に集計します。
+- **Claude Code を同時に複数起動しないでください。** 出力に使うポート（9464）がぶつかります。
+- **生の出力には個人情報が含まれます。** メールアドレス、アカウント ID、組織 ID が含まれ、メールアドレスは設定で外せません。生の出力をリポジトリや記事に貼らず、個人情報を含まない `scripts/token-usage.sh` の出力を使います。
+- **ほかの PC から読めないことを確かめてください。** 次のコマンドで、待ち受けているアドレスを確認できます。`127.0.0.1:9464` 以外（`0.0.0.0:9464` など）が表示された場合は、同じネットワークのほかの PC からも読める可能性があります。Windows ファイアウォールで、ほかの PC からの接続を許可しないでください。
+
+  ```
+  netstat -ano | findstr :9464
+  ```
+
+- **金額は記録しません。** Claude Code が出す金額は定価で計算した見積もりで、Team プランの請求とは結びつかないためです（[ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
+
+この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました。
+
 参考:
 
 - [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup)
+- [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage)（テレメトリーの設定、トークン数の値と属性）
+- [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs)（`/usage` と見積もり額の扱い）
 
 ## 7. EF Coreのツール（dotnet-ef）
 
@@ -260,6 +308,8 @@ Git for Windows、.NET SDK、Node.js はランナーに最初から入ってい�
 | [Python versions - uv](https://docs.astral.sh/uv/concepts/python-versions/) | Python の自動ダウンロード |
 | [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html) | Spec Kit の CLI のインストール |
 | [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup) | Windows でのインストール、Git for Windows との関係 |
+| [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage) | テレメトリーの設定、トークン数の値と属性 |
+| [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs) | `/usage` と見積もり額の扱い |
 | [Entity Framework Core ツールのリファレンス](https://learn.microsoft.com/ja-jp/ef/core/cli/dotnet) | dotnet-ef のインストール |
 | [EditorConfig](https://editorconfig.org/) | エディターの対応状況 |
 | [Microsoft SQL Server のダウンロード](https://www.microsoft.com/ja-jp/sql-server/sql-server-downloads) | SQL Server 2025 の Developer と Express |

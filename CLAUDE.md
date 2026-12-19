@@ -61,6 +61,7 @@ docs/traceability.md              要件ID → 設計 → プログラム → �
 docs/operation-test.md            運用テストの観点とシナリオ
 docs/article-log.md               記事用の作業記録
 docs/decisions/                   ADR（機能をまたぐ設計判断と、その理由）。一覧は README.md
+scripts/token-usage.sh            Claude Code のトークン数の集計（記事用の作業記録に使う）
 src/api/                          サーバー（ASP.NET Core Web API）
 src/web/                          Webクライアント（React + TypeScript）
 tests/EventSupport.UnitTests/           ソフトウェアテスト（サーバー）
@@ -248,6 +249,12 @@ dotnet list package --vulnerable
 - プロジェクトを指定しない `dotnet test` は、システム結合も含めてすべてのテストを実行する。システム結合にはSQL Serverが必要なため、ソフトウェアテストだけを実行するときはプロジェクトを指定する。
 - テストのコマンドは、`dotnet test` の既定であるVSTestモードを前提とする。Microsoft.Testing.Platform（MTP）モードでxUnit v3を使う場合は、フィルターやカバレッジの指定方法が異なる。どちらを使うかは `/speckit-plan` で決め、変えた場合はこのファイルのコマンドも更新する。
 
+トークン数の集計（リポジトリ直下で実行。Claude Code の起動中だけ読める）:
+
+```
+bash scripts/token-usage.sh
+```
+
 クライアント（`src/web/` で実行）:
 
 ```
@@ -272,6 +279,7 @@ npx playwright test --grep @REQ-012
 ## 記事用の作業記録（docs/article-log.md）
 
 Spec Kitの工程1回ごと、仕様変更の作業1回ごとに、次の項目を追記してください。事実だけを書き、評価や脚色は加えません。
+トークン数を工程ごとに区切るため、人は工程ごとに Claude Code を起動し直します。
 
 - 日付、実行した工程またはコマンド、対象の要件ID、内容の要約
 - 人から受けた指示（原文のまま）
@@ -285,7 +293,10 @@ Spec Kitの工程1回ごと、仕様変更の作業1回ごとに、次の項目�
 - 人に質問したこと、人が手で直したこと
 - このファイル（CLAUDE.md）や `constitution.md` を変更した場合は、その内容と理由
 - ADRを提案・追加した場合は、その番号と内容
-- 「AIクレジット・トークンの消費量」「GitHub Actionsの実行時間」の欄は空欄で残す（人が確認して記入する）
+- トークン数: 工程の終わりに `bash scripts/token-usage.sh` を実行し、出力された表をそのまま貼る。読み取れなかった場合は欄を空欄にしてその旨を書き、人に `/usage` の値の記入を依頼する。
+  - テレメトリーの生の出力（`http://localhost:9464/metrics` の内容）は、メールアドレスやアカウントIDを含むため、貼らない。
+  - 金額は記録しない（理由は ADR-0009）。
+- 「プランの使用量（%）」「GitHub Actionsの実行時間」の欄は空欄で残す（人が確認して記入する）
 
 ## AIクレジットとトークンの消費を抑えるために
 
