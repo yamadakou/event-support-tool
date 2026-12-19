@@ -192,9 +192,39 @@ bash scripts/token-usage.sh
 
 この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました。
 
+#### Web版の Claude Code で計測する場合
+
+Web版（claude.ai/code）の Claude Code は、クラウドのコンテナで動きます。`settings.json` の代わりに、クラウド環境の環境変数に同じ2つを設定します。
+
+1. セッションのタイトルバーにあるクラウド環境のメニューを開き、使っている環境の **Edit** を選ぶ。
+2. 環境変数に次の2行を追加して保存する。
+
+   ```
+   CLAUDE_CODE_ENABLE_TELEMETRY=1
+   OTEL_METRICS_EXPORTER=prometheus
+   ```
+
+3. 新しいセッションを始める（環境変数は、セッションの開始時に反映されます）。
+
+Web版には自分で操作できるターミナルがないため、集計は Claude Code に依頼して実行してもらいます。
+
+```
+bash scripts/token-usage.sh を実行して、結果を表示してください。
+```
+
+注意（上の注意に加えて）:
+
+- **生の出力を Claude Code に表示させないでください。** `curl` で生の出力を表示させると、メールアドレスなどの個人情報が会話に残ります。確認が必要なときは、`claude_code_token` を含む行の件数だけを数えるように依頼します。
+- **環境変数は、その環境を使うすべてのセッションに適用されます。** 計測が不要な環境には設定しないでください。
+- **コマンドから見える環境変数と、実際の設定が一致しないことがあります。** 確かめたときは、Claude Code に `env` で確認させると `OTEL_METRICS_EXPORTER` が表示されませんでしたが、環境には設定されており、値も読めました。設定できているかは、`bash scripts/token-usage.sh` で表が出るかで判断します。
+- 値が消える時期（コンテナが回収された後や、セッションを再開したとき）は、まだ確かめていません。工程の終わりに、続けて集計してください。
+
+この設定は、2026年12月19日に Team プラン、Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。
+
 参考:
 
 - [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup)
+- [Claude Code on the web - Claude Code Docs](https://code.claude.com/docs/en/claude-code-on-the-web)（クラウド環境の環境変数）
 - [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage)（テレメトリーの設定、トークン数の値と属性）
 - [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs)（`/usage` と見積もり額の扱い）
 
@@ -310,6 +340,7 @@ Git for Windows、.NET SDK、Node.js はランナーに最初から入ってい�
 | [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup) | Windows でのインストール、Git for Windows との関係 |
 | [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage) | テレメトリーの設定、トークン数の値と属性 |
 | [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs) | `/usage` と見積もり額の扱い |
+| [Claude Code on the web - Claude Code Docs](https://code.claude.com/docs/en/claude-code-on-the-web) | Web版のクラウド環境の環境変数 |
 | [Entity Framework Core ツールのリファレンス](https://learn.microsoft.com/ja-jp/ef/core/cli/dotnet) | dotnet-ef のインストール |
 | [EditorConfig](https://editorconfig.org/) | エディターの対応状況 |
 | [Microsoft SQL Server のダウンロード](https://www.microsoft.com/ja-jp/sql-server/sql-server-downloads) | SQL Server 2025 の Developer と Express |
