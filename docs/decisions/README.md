@@ -15,7 +15,7 @@ ADR を用意した理由と、ほかの記録との使い分けは [ADR-0001](0
 | [0006](0006-spec-kit-commands-run-by-human.md) | Spec Kit のコマンドは人が実行し、スキルを人だけが呼び出せる設定にする | accepted | 2026-12-09 |
 | [0007](0007-spec-kit-shell-scripts.md) | Spec Kit のスクリプトをシェルスクリプトにそろえる | accepted | 2026-12-09 |
 | [0008](0008-specs-as-single-source-of-truth.md) | 機能の内容は仕様書だけに書き、CLAUDE.md には書かない | accepted | 2026-12-09 |
-| [0009](0009-measure-token-usage-with-telemetry.md) | Claude Code のトークン数をテレメトリーで計測し、工程ごとに記録する | proposed | 2026-12-20 |
+| [0009](0009-measure-token-usage-with-telemetry.md) | Claude Code のトークン数をテレメトリーで計測し、工程ごとに記録する | accepted | 2026-12-20 |
 
 ## 書き方
 
