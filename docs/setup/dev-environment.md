@@ -22,7 +22,7 @@
 | 3 | Node.js（LTS版） | Webクライアント（React + TypeScript）の開発、システムテスト（Playwright） | 最初 |
 | 4 | uv | Spec KitのCLIのインストールと実行 | 最初 |
 | 5 | Spec KitのCLI | 仕様駆動開発 | 最初 |
-| 6 | Claude Code | AIエージェント | 最初 |
+| 6 | Claude Code（トークン数の計測の設定を含む） | AIエージェント | 最初 |
 | 7 | EF Coreのツール（dotnet-ef） | データベースのマイグレーション | サーバーのプロジェクト作成後 |
 | 8 | VS Code と EditorConfig の拡張機能 | Webクライアントの編集（任意） | 必要に応じて |
 | 9 | SQL Server と、必要に応じてコンテナの実行環境 | データベース、システム結合 | `/speckit-plan` で方式を決めた後 |
@@ -146,9 +146,106 @@ claude --version
 claude doctor
 ```
 
+### トークン数を計測できるようにする
+
+記事用の作業記録（`docs/article-log.md`）に、工程ごとのトークン数を残すための設定です。Claude Code のテレメトリー（OpenTelemetry）を有効にし、トークン数を手元の PC だけで読める形式（Prometheus 形式）で出します。外部のサーバーには送りません。
+
+`%USERPROFILE%\.claude\settings.json` に次の内容を追加します。ファイルがすでにある場合は、`env` の中に3行を足します。
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "prometheus",
+    "OTEL_EXPORTER_PROMETHEUS_HOST": "127.0.0.1"
+  }
+}
+```
+
+リポジトリの `.claude/settings.json` に書いても、出力先の設定は無視されます。必ず個人の `settings.json` に書きます。
+
+`OTEL_EXPORTER_PROMETHEUS_HOST` は、値を読めるのをこの PC だけに限る設定です（理由は [ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
+
+確認（Claude Code を起動して1回やり取りした後、起動したまま別の PowerShell で実行）:
+
+```
+curl.exe -s http://127.0.0.1:9464/metrics | Select-String "claude_code_token"
+```
+
+`type="input"` や `type="output"` が付いた行が表示されれば、設定できています。
+
+工程ごとの集計は、リポジトリの `scripts/token-usage.sh` で行います（Git Bash で実行）。モデル別・用途別（メインの会話、補助的な処理、サブエージェント）に、入力、出力、キャッシュ読み込み、キャッシュ書き込みのトークン数を表にします。
+
+```
+bash scripts/token-usage.sh
+```
+
+注意:
+
+- **値は Claude Code を終了すると消えます。** 工程ごとに Claude Code を起動し直し、工程の終わりに、終了する前に集計します。
+- **Claude Code を同時に複数起動しないでください。** 出力に使うポート（9464）がぶつかります。
+- **生の出力には個人情報が含まれます。** メールアドレス、アカウント ID、組織 ID が含まれ、メールアドレスは設定で外せません。生の出力をリポジトリや記事に貼らず、個人情報を含まない `scripts/token-usage.sh` の出力を使います。
+- **ほかの PC から読めないことを確かめてください。** 次のコマンド（PowerShell）で、待ち受けているアドレスを確認できます。`LISTENING` の行のアドレスが `127.0.0.1:9464` であれば、この PC からしか読めません。`0.0.0.0:9464` や `[::]:9464` が表示された場合は、`OTEL_EXPORTER_PROMETHEUS_HOST` の設定が反映されていません。設定を見直し、Claude Code を起動し直してください。Windows ファイアウォールが接続の許可を求めた場合も、許可しないでください。
+
+  ```
+  netstat -ano | findstr :9464
+  ```
+
+- **金額は記録しません。** Claude Code が出す金額は定価で計算した見積もりで、Team プランの請求とは結びつかないためです（[ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
+
+この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました（このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していません）。
+
+待ち受けるアドレスは、同じ日に Web版のクラウド環境（Linux、Claude Code 2.1.353）で確かめました。ポートがぶつからないように、`OTEL_EXPORTER_PROMETHEUS_PORT` でポートを変えて Claude Code をもう1つ起動しています。待ち受けるアドレスは `/proc/net/tcp` で、読めるかどうかはコンテナの外向きのアドレスに接続して確かめました。
+
+- `OTEL_EXPORTER_PROMETHEUS_HOST` を指定しない場合（ポート 9473）: `0.0.0.0` で待ち受け、コンテナの外向きのアドレスからも読めました。
+- `127.0.0.1` を指定した場合（ポート 9474、9475）: `127.0.0.1` だけで待ち受け、外向きのアドレスからは読めませんでした。`bash scripts/token-usage.sh --url http://127.0.0.1:9475/metrics` で表が出ることも確かめました。
+
+Windows で同じように待ち受けるか、`netstat` にどう表示されるかは、まだ確かめていません。
+
+#### Web版の Claude Code で計測する場合
+
+Web版（claude.ai/code）の Claude Code は、クラウドのコンテナで動きます。`settings.json` の代わりに、クラウド環境の環境変数に同じ3つを設定します。
+
+1. セッションのタイトルバーにあるクラウド環境のメニューを開き、使っている環境の **Edit** を選ぶ。
+2. 環境変数に次の3行を追加して保存する。
+
+   ```
+   CLAUDE_CODE_ENABLE_TELEMETRY=1
+   OTEL_METRICS_EXPORTER=prometheus
+   OTEL_EXPORTER_PROMETHEUS_HOST=127.0.0.1
+   ```
+
+3. 新しいセッションを始める（環境変数は、セッションの開始時に反映されます）。
+
+Web版には自分で操作できるターミナルがないため、集計は Claude Code に依頼して実行してもらいます。
+
+```
+bash scripts/token-usage.sh を実行して、結果を表示してください。
+```
+
+注意（上の注意に加えて）:
+
+- 上の注意のうち、`netstat` での確認は Windows の手順です。Web版のコンテナには `netstat` も `ss` もないため、代わりに次の2つを確かめます。Web版で設定しなかったときに `0.0.0.0` で待ち受けたことは、上の「待ち受けるアドレス」で確かめています。
+  - 環境の設定画面で、`OTEL_EXPORTER_PROMETHEUS_HOST=127.0.0.1` が設定されていること。
+  - 待ち受けているアドレス。Claude Code に次のコマンドを実行してもらいます。9464 番ポート（16進数で `24F8`）の行が `0100007F:24F8`（`127.0.0.1`）であれば、設定が反映されています。`00000000:24F8`（`0.0.0.0`）であれば、反映されていません。`24F8` の行がなければ、テレメトリーの設定そのものが反映されていません（このときは `bash scripts/token-usage.sh` も表を出しません）。このコマンドはテレメトリーの値を読まないため、個人情報は表示されません。
+
+    ```
+    awk 'NR>1 && $4=="0A" {print $2}' /proc/net/tcp
+    ```
+
+- **生の出力を Claude Code に表示させないでください。** `curl` で生の出力を表示させると、メールアドレスなどの個人情報が会話に残ります。確認が必要なときは、`claude_code_token` を含む行の件数だけを数えるように依頼します。
+- **環境変数は、その環境を使うすべてのセッションに適用されます。** 計測が不要な環境には設定しないでください。
+- **コマンドから見える環境変数と、実際の設定が一致しないことがあります。** 確かめたときは、Claude Code に `env` で確認させると `OTEL_METRICS_EXPORTER` が表示されませんでしたが、環境には設定されており、値も読めました。設定できているかは、`bash scripts/token-usage.sh` で表が出るかで判断します。
+- 値が消える時期（コンテナが回収された後や、セッションを再開したとき）は、まだ確かめていません。工程の終わりに、続けて集計してください。
+
+この設定は、2026年12月19日に Team プラン、Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していませんでした。設定した状態で、既定のポート（9464）のまま表が出るかは、まだ確かめていません（別のポートで確かめた結果は、上の「待ち受けるアドレス」を参照）。
+
 参考:
 
 - [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup)
+- [Claude Code on the web - Claude Code Docs](https://code.claude.com/docs/en/claude-code-on-the-web)（クラウド環境の環境変数）
+- [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage)（テレメトリーの設定、トークン数の値と属性）
+- [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs)（`/usage` と見積もり額の扱い）
 
 ## 7. EF Coreのツール（dotnet-ef）
 
@@ -260,6 +357,9 @@ Git for Windows、.NET SDK、Node.js はランナーに最初から入ってい�
 | [Python versions - uv](https://docs.astral.sh/uv/concepts/python-versions/) | Python の自動ダウンロード |
 | [Installation - Spec Kit Documentation](https://github.github.io/spec-kit/installation.html) | Spec Kit の CLI のインストール |
 | [Claude Code のセットアップ](https://code.claude.com/docs/ja/setup) | Windows でのインストール、Git for Windows との関係 |
+| [Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage) | テレメトリーの設定、トークン数の値と属性 |
+| [Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs) | `/usage` と見積もり額の扱い |
+| [Claude Code on the web - Claude Code Docs](https://code.claude.com/docs/en/claude-code-on-the-web) | Web版のクラウド環境の環境変数 |
 | [Entity Framework Core ツールのリファレンス](https://learn.microsoft.com/ja-jp/ef/core/cli/dotnet) | dotnet-ef のインストール |
 | [EditorConfig](https://editorconfig.org/) | エディターの対応状況 |
 | [Microsoft SQL Server のダウンロード](https://www.microsoft.com/ja-jp/sql-server/sql-server-downloads) | SQL Server 2025 の Developer と Express |
