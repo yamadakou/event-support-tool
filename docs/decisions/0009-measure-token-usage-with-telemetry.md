@@ -52,6 +52,6 @@ decision-makers: yamadakou
 
 ## 補足情報
 
-* 経緯: 筆者が、消費トークンを計測できるようにできないかを Claude に質問した。Claude が `/usage`、テレメトリー、会話の記録、組織の利用分析を比べ、テレメトリーを提案した。Team プランで値が出るかは公式ドキュメントから確認できず、Claude の作業環境では Claude Code にサインインできなかったため、筆者が手元の PC（Windows、Claude Code 2.1.353）で試し、Team プランで値が出ることを確かめた。Claude は筆者の実行結果を使って集計スクリプトを確かめ、合計が別の方法で数えた値と一致することを確認した。その後、筆者の依頼で、Claude が Web版の Claude Code でも値を読めることを確かめた。レビューの指摘を受けて Claude が待ち受けるアドレスを確かめ、Linux（Web版のクラウド環境）では、指定しないとすべてのアドレスで待ち受けることが分かったため、`127.0.0.1` に限る設定を加えた。筆者が採用を決め、プルリクエストのマージで採用とした。
+* 経緯: 筆者が、消費トークンを計測できるようにできないかを Claude に質問した。Claude が `/usage`、テレメトリー、会話の記録、組織の利用分析を比べ、テレメトリーを提案した。Team プランで値が出るかは公式ドキュメントから確認できず、Claude の作業環境では Claude Code にサインインできなかったため、筆者が手元の PC（Windows、Claude Code 2.1.353）で試し、Team プランで値が出ることを確かめた。Claude は筆者の実行結果を使って集計スクリプトを確かめ、合計が別の方法で数えた値と一致することを確認した。その後、筆者の依頼で、Claude が Web版の Claude Code でも値を読めることを確かめた。レビューの指摘を受けて Claude が待ち受けるアドレスを確かめ、Linux（Web版のクラウド環境）では、指定しないとすべてのアドレスで待ち受けることが分かったため、`127.0.0.1` に限る設定を加えた。筆者が採用した。
 * 再検討の時期: Enterprise プランに移ったとき。管理者による一括設定（managed settings）、組織の利用分析 API、契約単価での金額の表示（`modelPricing`）が使えるようになるため。
 * 関連: [開発環境の構築手順](../setup/dev-environment.md)、[CLAUDE.md の「記事用の作業記録」](../../CLAUDE.md)、[Monitoring - Claude Code Docs](https://code.claude.com/docs/en/monitoring-usage)、[Manage costs effectively - Claude Code Docs](https://code.claude.com/docs/en/costs)
