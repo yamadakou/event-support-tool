@@ -191,9 +191,9 @@ bash scripts/token-usage.sh
   netstat -ano | findstr :9464
   ```
 
-- **金額は記録しません。** Claude Code が出す金額は定価で計算した見積もりで、Team プランの請求とは結びつかないためです（[ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
+- **金額は記録しません。** Claude Code が出す金額は定価で計算した見積もりで、契約しているプランの請求とは結びつかないためです（[ADR-0009](../decisions/0009-measure-token-usage-with-telemetry.md)）。
 
-この設定は、2026年12月19日に Team プラン、Claude Code 2.1.353 で値が出ることを確かめました（このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していません）。
+この設定は、2026年12月19日に、契約しているプランと Claude Code 2.1.353 で値が出ることを確かめました（このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していません）。
 
 待ち受けるアドレスは、同じ日に Web版のクラウド環境（Linux、Claude Code 2.1.353）で確かめました。ポートがぶつからないように、`OTEL_EXPORTER_PROMETHEUS_PORT` でポートを変えて Claude Code をもう1つ起動しています。待ち受けるアドレスは `/proc/net/tcp` で、読めるかどうかはコンテナの外向きのアドレスに接続して確かめました。
 
@@ -238,7 +238,7 @@ bash scripts/token-usage.sh を実行して、結果を表示してください�
 - **コマンドから見える環境変数と、実際の設定が一致しないことがあります。** 確かめたときは、Claude Code に `env` で確認させると `OTEL_METRICS_EXPORTER` が表示されませんでしたが、環境には設定されており、値も読めました。設定できているかは、`bash scripts/token-usage.sh` で表が出るかで判断します。
 - 値が消える時期（コンテナが回収された後や、セッションを再開したとき）は、まだ確かめていません。工程の終わりに、続けて集計してください。
 
-この設定は、2026年12月19日に Team プラン、Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していませんでした。設定した状態で、既定のポート（9464）のまま表が出るかは、まだ確かめていません（別のポートで確かめた結果は、上の「待ち受けるアドレス」を参照）。
+この設定は、2026年12月19日に、契約しているプランと Web版の Claude Code 2.1.353 で、`bash scripts/token-usage.sh` の表が出る（終了コード 0）ことを確かめました。このときは `OTEL_EXPORTER_PROMETHEUS_HOST` を設定していませんでした。設定した状態で、既定のポート（9464）のまま表が出るかは、まだ確かめていません（別のポートで確かめた結果は、上の「待ち受けるアドレス」を参照）。
 
 参考:
 
