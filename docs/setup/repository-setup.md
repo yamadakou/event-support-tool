@@ -346,7 +346,18 @@ git commit -m "リポジトリの初期設定を追加"
 git push -u origin chore/repository-setup
 ```
 
-GitHubの画面でプルリクエストを作成し、内容を確認してマージします。
+続けて、プルリクエストを作成します。次のどちらかで行います。
+
+- **GitHubの画面で作成する場合**: リポジトリのページを開き、プッシュしたブランチについて表示される **Compare & pull request** をクリックする。base が `main` になっていることを確認し、タイトルと説明を書いて **Create pull request** をクリックする。
+- **コマンドで作成する場合**（[GitHub CLI](https://cli.github.com/)（`gh`）をインストールし、`gh auth login` でサインイン済みのとき）:
+
+  ```
+  gh pr create --base main --web
+  ```
+
+  `--web` を付けると、プルリクエストを作成する画面がブラウザーで開きます。タイトルと説明を書いて **Create pull request** をクリックします。
+
+プルリクエストの内容を確認してマージします。
 
 ## 5. CLAUDE.md を追加する
 
@@ -365,7 +376,7 @@ git commit -m "CLAUDE.md を追加"
 git push -u origin docs/add-claude-md
 ```
 
-GitHubの画面でプルリクエストを作成し、内容を確認してマージします。
+手順4-6と同じように、プルリクエストを作成します。テンプレートの「対象の要件ID」には「なし」と書きます。内容を確認してマージします。
 
 マージ後、`CLAUDE.md` の内容がリポジトリの実際の状態と合っていることを確認します。
 
@@ -445,15 +456,37 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    | `.claude/skills/` | Claude Code用のスキル9つ（`speckit-constitution`、`speckit-specify`、`speckit-clarify`、`speckit-plan`、`speckit-tasks`、`speckit-analyze`、`speckit-checklist`、`speckit-implement`、`speckit-converge`） |
    | `.specify/` | プロジェクトの原則（`memory/constitution.md`）、テンプレート、スクリプト、Spec Kitの設定。端末ごとの状態ファイルは、Spec Kitが作る `.specify/.gitignore` で除外される |
 
-   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンドで確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
+   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンド（PowerShell）で確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
 
    ```
-   grep -H "disable-model-invocation" .claude/skills/*/SKILL.md
+   Select-String -Path .claude/skills/*/SKILL.md -Pattern "disable-model-invocation"
    ```
+
+   Git Bash で確認する場合は、`grep -H "disable-model-invocation" .claude/skills/*/SKILL.md` を実行します。PowerShell には `grep` がないため、PowerShell で実行するとエラーになります。
 
 5. コミットしてプルリクエストを作成する。
 
+   まず、追加したファイルをステージし、コミットされる内容を確認します。
+
+   ```
+   git add .claude/skills .specify
+   git status --short
+   ```
+
    Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
+
+   `git status --short` の出力の1文字目は、ステージの状態を表します。1文字目が `A`（追加）、`M`（内容の変更）、`D`（削除）、`R`（名前の変更）などの行のファイルは、コミットに含まれます。1文字目が空白の行と、`??` で始まる行（未追跡のファイル）のファイルは、コミットに含まれません。
+
+   コミットに含まれるファイルが、`.claude/skills/` と `.specify/` の中のものだけであることを確認します。`.claude/settings.local.json` は `.gitignore` で除外されているため、一覧に表示されません。`.claude/skills/` と `.specify/` 以外のファイルが含まれていた場合は、`git restore --staged <ファイル名>` でステージから外し、もう一度 `git status --short` で確認します。
+
+   確認できたら、コミットしてプッシュします。
+
+   ```
+   git commit -m "Spec Kit を導入"
+   git push -u origin chore/add-spec-kit
+   ```
+
+   プッシュした後、[手順4-6](#4-6-コミットしてプルリクエストを作成する)と同じようにプルリクエストを作成します。テンプレートの「対象の要件ID」には「なし」と書きます。内容を確認してマージします。
 
 ### Spec Kitの導入後
 
