@@ -475,7 +475,7 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
    Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
 
-   `git status --short` の出力で、1文字目が空白でも `?` でもない行（`A` は追加、`M` は内容の変更、`D` は削除、`R` は名前の変更など）が、コミットに含まれるファイルです。それらの行が `.claude/skills/` と `.specify/` のファイルだけであることを確認します。`??` で始まる行（未追跡のファイル）はコミットに含まれないため、確認の対象外です。`.claude/settings.local.json` は `.gitignore` で除外されているため、一覧に表示されず、コミットにも含まれません。ほかのファイルが含まれていた場合は、`git restore --staged <ファイル名>` でステージから外し、もう一度 `git status --short` で確認します。
+   `git status --short` の出力で、1文字目が空白でも `?` でもない行（`A` は追加、`M` は内容の変更、`D` は削除、`R` は名前の変更など）が、コミットに含まれるファイルです。それらの行に表示されるファイルが、`.claude/skills/` と `.specify/` のファイルだけであることを確認します。`??` で始まる行（未追跡のファイル）はコミットに含まれないため、確認の対象外です。`.claude/settings.local.json` は `.gitignore` で除外されているため、一覧に表示されず、コミットにも含まれません。`.claude/skills/` と `.specify/` 以外のファイルが含まれていた場合は、`git restore --staged <ファイル名>` でステージから外し、もう一度 `git status --short` で確認します。
 
    確認できたら、コミットしてプッシュします。
 
