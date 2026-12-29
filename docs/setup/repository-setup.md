@@ -466,16 +466,23 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
 
 5. コミットしてプルリクエストを作成する。
 
+   まず、追加したファイルをステージし、コミットされる内容を確認します。
+
    ```
    git add .claude/skills .specify
    git status --short
+   ```
+
+   Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
+
+   `git status --short` の出力で、1文字目が `A`（追加）や `M`（変更）の行が、コミットに含まれるファイルです。これが `.claude/skills/` と `.specify/` のファイルだけであることを確認します。`.claude/settings.local.json` は `.gitignore` で除外されているため、含まれません。ほかのファイルが含まれていた場合は、`git restore --staged <ファイル名>` でステージから外し、もう一度 `git status --short` で確認します。
+
+   確認できたら、コミットしてプッシュします。
+
+   ```
    git commit -m "Spec Kit を導入"
    git push -u origin chore/add-spec-kit
    ```
-
-   `git status --short` で、`.claude/skills/` と `.specify/` のファイルだけが `A`（追加）と表示されることを確認してからコミットします。`.claude/settings.local.json` は `.gitignore` で除外されているため、追加されません。
-
-   Windowsで `git add` を実行すると、Markdownなどのファイルについて「LF will be replaced by CRLF」という警告が出ます。手順4で追加した `.gitattributes` によって、リポジトリには LF で保存され、Git for Windows の初期設定では手元のファイルが Windows の改行コード（CRLF）で扱われるという意味なので、問題ありません。シェルスクリプト（`*.sh`）は、手元でも LF のまま保たれます。
 
    プッシュした後、[手順4-6](#4-6-コミットしてプルリクエストを作成する)と同じようにプルリクエストを作成します。テンプレートの「対象の要件ID」には「なし」と書きます。内容を確認してマージします。
 
