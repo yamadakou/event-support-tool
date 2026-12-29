@@ -445,11 +445,13 @@ GitHub Actionsのワークフローを作成し、プルリクエストで実行
    | `.claude/skills/` | Claude Code用のスキル9つ（`speckit-constitution`、`speckit-specify`、`speckit-clarify`、`speckit-plan`、`speckit-tasks`、`speckit-analyze`、`speckit-checklist`、`speckit-implement`、`speckit-converge`） |
    | `.specify/` | プロジェクトの原則（`memory/constitution.md`）、テンプレート、スクリプト、Spec Kitの設定。端末ごとの状態ファイルは、Spec Kitが作る `.specify/.gitignore` で除外される |
 
-   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンドで確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
+   スキルに人だけが呼び出せる設定が書き込まれたことは、次のコマンド（PowerShell）で確認します。9つすべてに `disable-model-invocation: true` と表示されれば正しく設定できています（指定しなかった場合は `false` になります）。
 
    ```
-   grep -H "disable-model-invocation" .claude/skills/*/SKILL.md
+   Select-String -Path .claude/skills/*/SKILL.md -Pattern "disable-model-invocation"
    ```
+
+   Git Bash で確認する場合は、`grep -H "disable-model-invocation" .claude/skills/*/SKILL.md` を実行します。PowerShell には `grep` がないため、PowerShell で実行するとエラーになります。
 
 5. コミットしてプルリクエストを作成する。
 
